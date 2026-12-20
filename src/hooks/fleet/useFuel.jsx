@@ -1,6 +1,7 @@
 import { useMemo, useEffect, useRef, useCallback } from "react";
 import { doc, writeBatch } from "firebase/firestore";
 import { calculateAverageMPG, calculateMPG, sortFuelEntries } from "@/util/fuel-utils";
+import { distanceToCanonicalMiles, volumeToCanonicalGallons } from "@/util/units";
 import { updateDocumentNonBlocking } from "@/firebase";
 import { useVehicleSubcollection } from "./useVehicleSubcollection";
 
@@ -12,14 +13,16 @@ const FUEL_MESSAGES = {
 };
 const getDeleteDescription = (entry) => `Fuel log (${entry.day}) removed.`;
 
-export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModal }) {
+export function useFuel({ user, firestore, toast, selectedVehicleId, unitSystem = "imperial", onCloseModal }) {
   const fuelEntriesRef = useRef([]);
 
   const parseFuelForm = useCallback(
     (form, existingId) => {
       const fd = new FormData(form);
-      const odo = parseInt(fd.get("odometer"), 10);
-      const qty = parseFloat(fd.get("quantity"));
+      const rawOdo = parseFloat(fd.get("odometer"));
+      const rawQty = parseFloat(fd.get("quantity"));
+      const odo = distanceToCanonicalMiles(rawOdo, unitSystem);
+      const qty = volumeToCanonicalGallons(rawQty, unitSystem);
       const day = fd.get("day");
       const fullFlag = fd.get("isFull") === "on";
 
@@ -27,7 +30,7 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModa
         toast({
           variant: "destructive",
           title: "Invalid Odometer",
-          description: "Must be a number between 0 and 9,999,999.",
+          description: `Must be a valid reading (${unitSystem === "metric" ? "km" : "mi"}).`,
         });
         return null;
       }
@@ -35,7 +38,7 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModa
         toast({
           variant: "destructive",
           title: "Invalid Quantity",
-          description: "Fuel quantity must be between 0 and 9,999.",
+          description: `Fuel volume must be greater than 0 (${unitSystem === "metric" ? "L" : "gal"}).`,
         });
         return null;
       }
@@ -75,7 +78,7 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModa
         mileage,
       };
     },
-    [toast],
+    [toast, unitSystem],
   );
 
   const userId = user?.uid;

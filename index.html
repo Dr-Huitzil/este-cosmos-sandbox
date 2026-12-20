@@ -2,13 +2,41 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#c215ff" />
-    <title>Este Cosmos</title>
+    <title>Este Cosmos | Vehicle Fuel Telemetry &amp; Fleet Logistics</title>
+    <meta
+      name="description"
+      content="Offline-first vehicle fuel telemetry, maintenance reminders, tire pressure tracking, and Berry Reclaim expense analytics."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Este Cosmos" />
+    <meta property="og:title" content="Este Cosmos | Vehicle Fuel Telemetry & Fleet Logistics" />
+    <meta
+      property="og:description"
+      content="Offline-first vehicle fuel telemetry, maintenance reminders, tire pressure tracking, and Berry Reclaim expense analytics."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:alt" content="Este Cosmos fuel telemetry and fleet logistics dashboard preview banner" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Este Cosmos | Vehicle Fuel Telemetry & Fleet Logistics" />
+    <meta
+      name="twitter:description"
+      content="Offline-first vehicle fuel telemetry, maintenance reminders, tire pressure tracking, and Berry Reclaim expense analytics."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+
     <script>
-      (function() {
+      (function () {
         const savedTheme = localStorage.getItem("theme");
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         if (savedTheme === "dark" || (!savedTheme && prefersDark)) {

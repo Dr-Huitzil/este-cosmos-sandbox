@@ -1,6 +1,6 @@
 import { memo, useState, useCallback } from "react";
 import styles from "@/EsteCosmos/esteCosmos.module.css";
-import { useModal } from "@/contexts/ui/contexts";
+import { useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useToast } from "@/hooks/use-toast";
 import { useEpaMenu } from "@/hooks/useEpaMenu";
@@ -10,7 +10,16 @@ import {
   DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
   FUEL_TYPES,
 } from "@/util/constants";
+import {
+  distanceForInput,
+  distanceUnitLabel,
+  pressureForInput,
+  pressureUnitLabel,
+  volumeForInput,
+  volumeUnitLabel,
+} from "@/util/units";
 import { Modal } from "@/ui/modal";
+import { FormError } from "@/ui/formError";
 
 const EPA_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -20,8 +29,13 @@ const EPA_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
  */
 export const VehicleModal = memo(function VehicleModal() {
   const { activeModal, closeModal } = useModal();
+  const { unitSystem } = useTheme();
   const { handleAddVehicle, handleUpdateVehicle } = useFleet();
   const { toast } = useToast();
+  const [formError, setFormError] = useState("");
+  const distUnit = distanceUnitLabel(unitSystem).toUpperCase();
+  const volUnit = volumeUnitLabel(unitSystem).toUpperCase();
+  const psiUnit = pressureUnitLabel(unitSystem).toUpperCase();
 
   const editingVehicle = activeModal?.type === "vehicle" ? activeModal.entry : null;
   const isEditing = Boolean(editingVehicle);
@@ -78,9 +92,17 @@ export const VehicleModal = memo(function VehicleModal() {
     }
   };
 
-  const onSubmit = isEditing
-    ? (e) => handleUpdateVehicle(editingVehicle.id, e)
-    : handleAddVehicle;
+  const onSubmit = (e) => {
+    setFormError("");
+    const fd = new FormData(e.currentTarget);
+    if (!String(fd.get("make") ?? "").trim() || !String(fd.get("model") ?? "").trim()) {
+      e.preventDefault();
+      setFormError("Make and model are required.");
+      return;
+    }
+    if (isEditing) handleUpdateVehicle(editingVehicle.id, e);
+    else handleAddVehicle(e);
+  };
 
   return (
     <Modal
@@ -89,6 +111,7 @@ export const VehicleModal = memo(function VehicleModal() {
       onClose={closeModal}
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
+        <FormError message={formError} />
         <div className={styles.fieldGroup}>
           <label htmlFor="vehicle-name" className={styles.label}>
             VEHICLE NAME
@@ -243,33 +266,35 @@ export const VehicleModal = memo(function VehicleModal() {
         <div className={styles.fieldRow}>
           <div className={styles.fieldGroup}>
             <label htmlFor="vehicle-oil-interval" className={styles.label}>
-              OIL INTERVAL (MI)
+              OIL INTERVAL ({distUnit})
             </label>
             <input
               id="vehicle-oil-interval"
               name="oilIntervalMiles"
               type="number"
-              min="500"
-              max="100000"
-              step="500"
-              defaultValue={editingVehicle?.oilIntervalMiles ?? DEFAULT_OIL_INTERVAL_MILES}
+              min="100"
+              step="100"
+              defaultValue={distanceForInput(
+                editingVehicle?.oilIntervalMiles ?? DEFAULT_OIL_INTERVAL_MILES,
+                unitSystem,
+              )}
               className={styles.input}
             />
           </div>
           <div className={styles.fieldGroup}>
             <label htmlFor="vehicle-rotation-interval" className={styles.label}>
-              ROTATION INT. (MI)
+              ROTATION INT. ({distUnit})
             </label>
             <input
               id="vehicle-rotation-interval"
               name="tireRotationIntervalMiles"
               type="number"
-              min="500"
-              max="100000"
-              step="500"
-              defaultValue={
-                editingVehicle?.tireRotationIntervalMiles ?? DEFAULT_TIRE_ROTATION_INTERVAL_MILES
-              }
+              min="100"
+              step="100"
+              defaultValue={distanceForInput(
+                editingVehicle?.tireRotationIntervalMiles ?? DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
+                unitSystem,
+              )}
               className={styles.input}
             />
           </div>
@@ -278,32 +303,33 @@ export const VehicleModal = memo(function VehicleModal() {
         <div className={styles.fieldRow}>
           <div className={styles.fieldGroup}>
             <label htmlFor="vehicle-target-psi" className={styles.label}>
-              LOW TIRE ALERT (PSI)
+              LOW TIRE ALERT ({psiUnit})
             </label>
             <input
               id="vehicle-target-psi"
               name="targetPsi"
               type="number"
-              min="10"
-              max="150"
-              step="0.5"
-              defaultValue={editingVehicle?.targetPsi ?? DEFAULT_LOW_TIRE_PSI}
+              min="0.5"
+              step={unitSystem === "metric" ? "0.05" : "0.5"}
+              defaultValue={pressureForInput(
+                editingVehicle?.targetPsi ?? DEFAULT_LOW_TIRE_PSI,
+                unitSystem,
+              )}
               className={styles.input}
             />
           </div>
           <div className={styles.fieldGroup}>
             <label htmlFor="vehicle-tank-capacity" className={styles.label}>
-              TANK SIZE (GAL)
+              TANK SIZE ({volUnit})
             </label>
             <input
               id="vehicle-tank-capacity"
               name="tankCapacity"
               type="number"
-              min="1"
-              max="500"
+              min="0.5"
               step="0.1"
               placeholder="Optional"
-              defaultValue={editingVehicle?.tankCapacity ?? ""}
+              defaultValue={volumeForInput(editingVehicle?.tankCapacity, unitSystem)}
               className={styles.input}
             />
           </div>

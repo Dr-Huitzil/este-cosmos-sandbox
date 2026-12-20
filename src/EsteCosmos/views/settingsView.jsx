@@ -11,13 +11,14 @@ import { PALETTES, TEXTURES } from "@/util/themes";
 import { UNIT_SYSTEMS } from "@/util/units";
 import { DATE_RANGES } from "@/util/constants";
 import { OptionDropdown } from "@/ui/optionDropdown";
+import { hasAnalyticsConsent, writeAnalyticsConsent } from "@/util/analytics";
 import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
 import styles from "./settingsView.module.css";
 
 /**
- * Settings view — pilot identity, theme controls, backup Export/Import, sign out.
+ * Settings view — pilot identity, theme/unit controls, privacy preferences, backup Export/Import, sign out.
  */
-export const SettingsView = memo(function SettingsView() {
+export const SettingsView = memo(function SettingsView({ onOpenLegal }) {
   const { user } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -48,6 +49,7 @@ export const SettingsView = memo(function SettingsView() {
   const [isUpdating, setIsUpdating] = useState(false);
   const [csvDataset, setCsvDataset] = useState("fuel");
   const [csvRange, setCsvRange] = useState("all");
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(() => hasAnalyticsConsent());
 
   const closeDropdown = useCallback(() => setOpenDropdown(null), []);
   useDismiss(Boolean(openDropdown), dropdownRefs, closeDropdown);
@@ -323,6 +325,51 @@ export const SettingsView = memo(function SettingsView() {
           >
             RUN CALIBRATION
           </button>
+        </div>
+
+        {/* Privacy & Legal */}
+        <div className={`${sharedStyles.retroCard} ${styles.settingsCard}`}>
+          <h3 className={styles.settingsCardTitle}>PRIVACY &amp; LEGAL</h3>
+          <div className={styles.themeRow} style={{ marginTop: "1rem" }}>
+            <div>
+              <p className={styles.themeLabel}>OPTIONAL ANALYTICS</p>
+              <p className={styles.themeSubLabel}>Anonymous usage events only</p>
+            </div>
+            <label className={styles.toggleLabel}>
+              <input
+                type="checkbox"
+                aria-label="Toggle optional analytics"
+                className={styles.toggleInput}
+                checked={analyticsEnabled}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  writeAnalyticsConsent(next ? "accepted" : "declined");
+                  setAnalyticsEnabled(next);
+                }}
+              />
+              <span className={styles.toggleTrack}>
+                <span className={styles.toggleThumb} />
+              </span>
+            </label>
+          </div>
+          {onOpenLegal && (
+            <div className={styles.backupActions} style={{ marginTop: "1rem" }}>
+              <button
+                type="button"
+                onClick={() => onOpenLegal("/privacy")}
+                className={`${sharedStyles.retroBtn} ${styles.backupBtn}`}
+              >
+                PRIVACY POLICY
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenLegal("/terms")}
+                className={`${sharedStyles.retroBtn} ${styles.backupBtn}`}
+              >
+                TERMS OF SERVICE
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Sign out */}

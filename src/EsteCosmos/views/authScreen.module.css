@@ -245,6 +245,33 @@
   box-shadow: none;
 }
 
+.legalRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+
+.legalLink {
+  background: none;
+  border: none;
+  padding: 0.25rem;
+  color: hsl(var(--foreground));
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 900;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legalLink:hover {
+  color: hsl(var(--primary-text));
+}
+
 .footer {
   text-align: center;
   font-size: 0.5rem;

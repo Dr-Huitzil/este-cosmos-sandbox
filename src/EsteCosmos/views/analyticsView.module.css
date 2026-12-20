@@ -92,6 +92,95 @@
   margin-top: 0.15rem;
 }
 
+.analyticsControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.scopeToggle {
+  display: inline-flex;
+  border: 4px solid hsl(var(--foreground));
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
+}
+
+.scopeBtn {
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: none;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.scopeBtnActive {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.compareCard {
+  padding: 1.5rem;
+}
+
+.compareWrap {
+  overflow-x: auto;
+}
+
+.compareTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.compareTable th,
+.compareTable td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 2px solid hsl(var(--foreground));
+  white-space: nowrap;
+}
+
+.compareTable th {
+  font-size: 0.6875rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-style: italic;
+  border-bottom: 4px solid hsl(var(--foreground));
+}
+
+.right {
+  text-align: right !important;
+}
+
+.vehicleCell {
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.boldCell {
+  font-weight: 900;
+  color: hsl(var(--primary-text));
+}
+
+.loadingSpinner {
+  width: 2rem;
+  height: 2rem;
+  color: hsl(var(--primary));
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ─── Line Chart Card ──────────────────────────────────────────────────────── */
 
 /* Padding wrapper for the recharts line chart */

@@ -58,6 +58,20 @@ export function AnalyticsProvider({ children }) {
     [sortedServiceEntries, tireRotationIntervalMiles, sortedFuelEntries],
   );
 
+  const currentOdometer = sortedFuelEntries[0]?.odometer ?? null;
+
+  const oilRemainingMiles = useMemo(() => {
+    const last = sortedServiceEntries.find((s) => s.serviceType === "Oil Change");
+    if (!last || currentOdometer === null) return null;
+    return Math.round(oilIntervalMiles - (currentOdometer - last.odometerReading));
+  }, [sortedServiceEntries, currentOdometer, oilIntervalMiles]);
+
+  const tireRemainingMiles = useMemo(() => {
+    const last = sortedServiceEntries.find((s) => s.serviceType === "Tire Rotation");
+    if (!last || currentOdometer === null) return null;
+    return Math.round(tireRotationIntervalMiles - (currentOdometer - last.odometerReading));
+  }, [sortedServiceEntries, currentOdometer, tireRotationIntervalMiles]);
+
   const alerts = useMemo(() => {
     const list = [];
     if (!selectedVehicle) return list;
@@ -192,6 +206,9 @@ export function AnalyticsProvider({ children }) {
       handleChangeRange,
       oilHealth,
       tireHealth,
+      oilRemainingMiles,
+      tireRemainingMiles,
+      currentOdometer,
       oilIntervalMiles,
       tireRotationIntervalMiles,
       lowTirePsi,
@@ -206,6 +223,9 @@ export function AnalyticsProvider({ children }) {
       handleChangeRange,
       oilHealth,
       tireHealth,
+      oilRemainingMiles,
+      tireRemainingMiles,
+      currentOdometer,
       oilIntervalMiles,
       tireRotationIntervalMiles,
       lowTirePsi,

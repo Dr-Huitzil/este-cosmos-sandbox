@@ -1,8 +1,99 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /userProfiles/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isStringMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || isNumberInRange(data[field], minVal, maxVal);
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || isStringMax(data[field], maxLen);
+    }
+
+    match /userProfiles/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /vehicles/{vehicleId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isStringMax(request.resource.data.make, 50)
+          && request.resource.data.make.size() > 0
+          && isStringMax(request.resource.data.model, 50)
+          && request.resource.data.model.size() > 0
+          && isNumberInRange(request.resource.data.year, 1900, 2100)
+          && isOptionalString(request.resource.data, 'name', 80)
+          && isOptionalNumber(request.resource.data, 'oilIntervalMiles', 500, 100000)
+          && isOptionalNumber(request.resource.data, 'tireRotationIntervalMiles', 500, 100000)
+          && isOptionalNumber(request.resource.data, 'targetPsi', 10, 150)
+          && isOptionalNumber(request.resource.data, 'tankCapacity', 0.1, 500)
+          && isOptionalString(request.resource.data, 'fuelType', 40)
+          && isOptionalNumber(request.resource.data, 'latestOdometer', 0, 9999999);
+
+        match /fuelEntries/{entryId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && isStringMax(request.resource.data.day, 20)
+            && isNumberInRange(request.resource.data.odometer, 0, 9999999)
+            && isNumberInRange(request.resource.data.fuelQuantity, 0.001, 9999)
+            && isOptionalNumber(request.resource.data, 'totalPrice', 0, 999999)
+            && isOptionalNumber(request.resource.data, 'fuelPrice', 0, 999)
+            && isOptionalString(request.resource.data, 'gasStation', 100)
+            && isOptionalString(request.resource.data, 'notes', 500)
+            && isOptionalNumber(request.resource.data, 'mileage', 0, 999);
+        }
+
+        match /serviceEntries/{entryId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && isStringMax(request.resource.data.date, 30)
+            && isNumberInRange(request.resource.data.odometerReading, 0, 9999999)
+            && isStringMax(request.resource.data.serviceType, 100)
+            && isNumberInRange(request.resource.data.totalCost, 0, 999999)
+            && isOptionalString(request.resource.data, 'description', 500)
+            && isOptionalString(request.resource.data, 'provider', 100)
+            && isOptionalNumber(request.resource.data, 'reimbursementAmount', 0, 999999);
+        }
+
+        match /tirePressureEntries/{entryId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && isStringMax(request.resource.data.date, 40)
+            && isNumberInRange(request.resource.data.frontLeft, 0, 200)
+            && isNumberInRange(request.resource.data.frontRight, 0, 200)
+            && isNumberInRange(request.resource.data.rearLeft, 0, 200)
+            && isNumberInRange(request.resource.data.rearRight, 0, 200);
+        }
+
+        match /reclaimEntries/{entryId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && isStringMax(request.resource.data.day, 20)
+            && isNumberInRange(request.resource.data.amount, 0.01, 99999)
+            && isOptionalString(request.resource.data, 'description', 500);
+        }
+
+        match /maintenanceItems/{itemId} {
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId)
+            && isStringMax(request.resource.data.name, 80)
+            && request.resource.data.name.size() > 0
+            && isOptionalNumber(request.resource.data, 'intervalMiles', 100, 500000)
+            && isOptionalNumber(request.resource.data, 'lastServiceOdometer', 0, 9999999)
+            && isOptionalString(request.resource.data, 'dueDate', 20)
+            && isOptionalString(request.resource.data, 'notes', 300);
+        }
+      }
     }
   }
 }

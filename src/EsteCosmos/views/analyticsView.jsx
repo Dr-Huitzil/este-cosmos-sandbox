@@ -1,8 +1,11 @@
-import { memo, useMemo } from "react";
-import { PlusCircle } from "lucide-react";
+import { memo, useMemo, useState, useEffect } from "react";
+import { PlusCircle, Loader2 } from "lucide-react";
+import { collection, getDocs } from "firebase/firestore";
 import {
   Line,
   LineChart as ReChartsLineChart,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -14,7 +17,7 @@ import {
   Legend,
 } from "recharts";
 import { DATE_RANGES } from "@/util/constants";
-import { formatCurrency } from "@/util/fuel-utils";
+import { calculateAverageMPG, formatCurrency, parseLocalDate } from "@/util/fuel-utils";
 import {
   convertCostPerDistance,
   convertEfficiency,
@@ -22,12 +25,14 @@ import {
   distanceUnitLabel,
   efficiencyUnitLabel,
   formatDistance,
+  formatEfficiency,
   volumeUnitLabel,
 } from "@/util/units";
 import { NumberOdometer } from "@/ui/numberOdometer";
 import { useAnalytics } from "@/contexts/useAnalytics";
 import { useFleet } from "@/contexts/useFleet";
 import { useModal, useTheme } from "@/contexts/ui/contexts";
+import { useFirestore, useUser } from "@/firebase";
 import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
 import styles from "./analyticsView.module.css";
 
@@ -56,13 +61,26 @@ const PIE_COLORS = [
   "hsl(var(--foreground))",
 ];
 
+function filterEntriesByRange(entries, dateKey, range) {
+  if (range === "all") return entries;
+  const days = parseInt(range, 10);
+  if (!Number.isFinite(days)) return entries;
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - days);
+  cutoff.setHours(0, 0, 0, 0);
+  return entries.filter((e) => parseLocalDate(e[dateKey]) >= cutoff);
+}
+
 /**
- * Analytics (Systems) view — efficiency, fuel price trend, maintenance breakdown, TCO, and Berry Reclaim.
+ * Analytics (Systems) view — efficiency, fuel price trend, maintenance breakdown, TCO, Berry Reclaim,
+ * and Fleet-Wide Comparison across all vehicles.
  */
 export const AnalyticsView = memo(function AnalyticsView() {
   const { openModal } = useModal();
   const { unitSystem } = useTheme();
-  const { selectedVehicle } = useFleet();
+  const { selectedVehicle, vehicles } = useFleet();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const {
     analyticsRange,
     handleChangeRange,
@@ -71,6 +89,47 @@ export const AnalyticsView = memo(function AnalyticsView() {
     maintenanceSpendData,
     reimbursementStats,
   } = useAnalytics();
+
+  const [scope, setScope] = useState("vehicle"); // "vehicle" | "fleet"
+  const [fleetSnapshot, setFleetSnapshot] = useState(null); // array of { vehicle, fuel, service, reclaim }
+  const [loadingFleet, setLoadingFleet] = useState(false);
+
+  const userId = user?.uid;
+
+  useEffect(() => {
+    if (scope !== "fleet" || !userId || !firestore || vehicles.length === 0) return undefined;
+    let cancelled = false;
+    const loadFleet = async () => {
+      setLoadingFleet(true);
+      try {
+        const results = await Promise.all(
+          vehicles.map(async (v) => {
+            const [fuelSnap, serviceSnap, reclaimSnap] = await Promise.all([
+              getDocs(collection(firestore, "userProfiles", userId, "vehicles", v.id, "fuelEntries")),
+              getDocs(collection(firestore, "userProfiles", userId, "vehicles", v.id, "serviceEntries")),
+              getDocs(collection(firestore, "userProfiles", userId, "vehicles", v.id, "reclaimEntries")),
+            ]);
+            return {
+              vehicle: v,
+              fuel: fuelSnap.docs.map((d) => d.data()),
+              service: serviceSnap.docs.map((d) => d.data()),
+              reclaim: reclaimSnap.docs.map((d) => d.data()),
+            };
+          }),
+        );
+        if (!cancelled) setFleetSnapshot(results);
+      } catch (err) {
+        console.error("[Fleet Comparison]", err);
+        if (!cancelled) setFleetSnapshot([]);
+      } finally {
+        if (!cancelled) setLoadingFleet(false);
+      }
+    };
+    loadFleet();
+    return () => {
+      cancelled = true;
+    };
+  }, [scope, userId, firestore, vehicles]);
 
   const effUnit = efficiencyUnitLabel(unitSystem);
   const distUnit = distanceUnitLabel(unitSystem);
@@ -94,6 +153,44 @@ export const AnalyticsView = memo(function AnalyticsView() {
     [priceTrendData, unitSystem],
   );
 
+  const fleetComparisonRows = useMemo(() => {
+    if (!fleetSnapshot) return [];
+    return fleetSnapshot.map(({ vehicle, fuel, service, reclaim }) => {
+      const f = filterEntriesByRange(fuel, "day", analyticsRange);
+      const s = filterEntriesByRange(service, "date", analyticsRange);
+      const r = filterEntriesByRange(reclaim, "day", analyticsRange);
+
+      const fuelSpend = f.reduce((sum, e) => sum + (e.totalPrice || 0), 0);
+      const serviceSpend = s.reduce((sum, e) => sum + (e.totalCost || 0), 0);
+      const berryDeposits = r.reduce((sum, e) => sum + (e.amount || 0), 0);
+      const serviceReimbursed = s.reduce(
+        (sum, e) => sum + (e.reimbursable ? e.reimbursementAmount || 0 : 0),
+        0,
+      );
+      const reclaimed = berryDeposits + serviceReimbursed;
+      const net = fuelSpend + serviceSpend - reclaimed;
+      const avgMpg = Number(calculateAverageMPG(f)) || 0;
+      const odometers = [...f.map((e) => e.odometer), ...s.map((e) => e.odometerReading)].filter(
+        (v) => typeof v === "number" && Number.isFinite(v) && v >= 0,
+      );
+      const distance = odometers.length >= 2 ? Math.max(...odometers) - Math.min(...odometers) : 0;
+      const costPerDist = distance > 0 ? convertCostPerDistance(net / distance, unitSystem) : 0;
+
+      return {
+        id: vehicle.id,
+        name: vehicle.name || `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
+        avgMpg,
+        efficiency: convertEfficiency(avgMpg, unitSystem),
+        fuelSpend,
+        serviceSpend,
+        reclaimed,
+        net,
+        distance,
+        costPerDist,
+      };
+    });
+  }, [fleetSnapshot, analyticsRange, unitSystem]);
+
   const costPerDistance = convertCostPerDistance(reimbursementStats.costPerMile, unitSystem);
 
   return (
@@ -102,24 +199,44 @@ export const AnalyticsView = memo(function AnalyticsView() {
         <h2 className={sharedStyles.viewTitle}>
           SYSTEM<span className={sharedStyles.viewTitleSecondary}>STATS</span>
         </h2>
-        <select
-          className={styles.rangeSelect}
-          value={analyticsRange}
-          onChange={handleChangeRange}
-          aria-label="Analytics date range"
-        >
-          {DATE_RANGES.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </select>
+        <div className={styles.analyticsControls}>
+          {vehicles.length > 0 && (
+            <div className={styles.scopeToggle} role="group" aria-label="Analytics scope">
+              <button
+                type="button"
+                className={`${styles.scopeBtn} ${scope === "vehicle" ? styles.scopeBtnActive : ""}`}
+                onClick={() => setScope("vehicle")}
+              >
+                SELECTED
+              </button>
+              <button
+                type="button"
+                className={`${styles.scopeBtn} ${scope === "fleet" ? styles.scopeBtnActive : ""}`}
+                onClick={() => setScope("fleet")}
+              >
+                ALL VEHICLES
+              </button>
+            </div>
+          )}
+          <select
+            className={styles.rangeSelect}
+            value={analyticsRange}
+            onChange={handleChangeRange}
+            aria-label="Analytics date range"
+          >
+            {DATE_RANGES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {!selectedVehicle ? (
         <div className={`${sharedStyles.retroCard} ${styles.emptyAnalytics}`}>
           <p className={styles.emptyAnalyticsText}>
-            Enlist a vehicle to unlock efficiency trends, TCO, and Berry Reclaim stats.
+            Enlist a vehicle to unlock efficiency trends, fleet comparison, TCO, and Berry Reclaim stats.
           </p>
           <button
             type="button"
@@ -128,6 +245,82 @@ export const AnalyticsView = memo(function AnalyticsView() {
           >
             <PlusCircle size={18} /> ENLIST VEHICLE
           </button>
+        </div>
+      ) : scope === "fleet" ? (
+        <div className={styles.analyticsGrid}>
+          {loadingFleet ? (
+            <div className={`${sharedStyles.retroCard} ${styles.emptyAnalytics}`}>
+              <Loader2 className={styles.loadingSpinner} />
+              <p className={styles.emptyAnalyticsText}>Comparing fleet telemetry...</p>
+            </div>
+          ) : (
+            <>
+              <div className={`${sharedStyles.retroCard} ${styles.chartCard}`}>
+                <h3 className={styles.chartTitle}>FLEET NET TCO &amp; BERRY RECLAIM</h3>
+                <div className={styles.chartArea}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={fleetComparisonRows} margin={CHART_MARGIN}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="hsl(var(--foreground))"
+                        opacity={0.15}
+                      />
+                      <XAxis dataKey="name" tick={AXIS_TICK} />
+                      <YAxis tick={AXIS_TICK} />
+                      <ReChartsTooltip
+                        contentStyle={TOOLTIP_STYLE}
+                        labelStyle={TOOLTIP_LABEL_STYLE}
+                        formatter={(val) => formatCurrency(val)}
+                      />
+                      <Legend verticalAlign="top" height={36} wrapperStyle={LEGEND_STYLE} />
+                      <Bar dataKey="net" name="NET TCO ($)" fill="hsl(var(--primary))" />
+                      <Bar dataKey="reclaimed" name="BERRY RECLAIM ($)" fill="hsl(var(--third))" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className={`${sharedStyles.retroCard} ${styles.compareCard}`}>
+                <h3 className={styles.chartTitle}>SIDE-BY-SIDE COMPARISON</h3>
+                <div className={styles.compareWrap}>
+                  <table className={styles.compareTable}>
+                    <thead>
+                      <tr>
+                        <th>VEHICLE</th>
+                        <th className={styles.right}>AVG ({effUnit.toUpperCase()})</th>
+                        <th className={styles.right}>FUEL</th>
+                        <th className={styles.right}>SERVICE</th>
+                        <th className={styles.right}>RECLAIMED</th>
+                        <th className={styles.right}>NET TCO</th>
+                        <th className={styles.right}>COST / {distUnit.toUpperCase()}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {fleetComparisonRows.map((row) => (
+                        <tr key={row.id}>
+                          <td className={styles.vehicleCell}>{row.name}</td>
+                          <td className={styles.right}>
+                            {row.avgMpg > 0
+                              ? formatEfficiency(row.avgMpg, unitSystem, { decimals: 1 })
+                              : "—"}
+                          </td>
+                          <td className={styles.right}>{formatCurrency(row.fuelSpend)}</td>
+                          <td className={styles.right}>{formatCurrency(row.serviceSpend)}</td>
+                          <td className={styles.right}>+{formatCurrency(row.reclaimed)}</td>
+                          <td className={`${styles.right} ${styles.boldCell}`}>
+                            {formatCurrency(row.net)}
+                          </td>
+                          <td className={styles.right}>
+                            {row.distance > 0 ? formatCurrency(row.costPerDist) : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className={styles.analyticsGrid}>

@@ -1,16 +1,21 @@
 import { memo, useState } from "react";
 import styles from "@/EsteCosmos/esteCosmos.module.css";
-import { useModal } from "@/contexts/ui/contexts";
+import { useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { getLocalDateString } from "@/util/fuel-utils";
+import { distanceForInput, distanceUnitLabel } from "@/util/units";
 import { Modal } from "@/ui/modal";
+import { FormError } from "@/ui/formError";
 
 /**
  * Modal for creating or editing a service / maintenance record.
  */
 export const ServiceLogModal = memo(function ServiceLogModal() {
   const { activeModal, closeModal } = useModal();
+  const { unitSystem } = useTheme();
   const { handleAddServiceLog, handleUpdateServiceLog } = useFleet();
+  const [formError, setFormError] = useState("");
+  const distUnit = distanceUnitLabel(unitSystem).toUpperCase();
 
   const editingServiceLog = activeModal?.type === "service" ? activeModal.entry : null;
   const isEditing = Boolean(editingServiceLog);
@@ -18,9 +23,24 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
     editingServiceLog ? Boolean(editingServiceLog.reimbursable) : false,
   );
 
-  const onSubmit = isEditing
-    ? (e) => handleUpdateServiceLog(editingServiceLog.id, e)
-    : handleAddServiceLog;
+  const onSubmit = (e) => {
+    setFormError("");
+    const fd = new FormData(e.currentTarget);
+    const odo = parseFloat(fd.get("odometer"));
+    const cost = parseFloat(fd.get("cost"));
+    if (!Number.isFinite(odo) || odo < 0) {
+      e.preventDefault();
+      setFormError(`Enter a valid odometer reading (${distUnit}).`);
+      return;
+    }
+    if (!Number.isFinite(cost) || cost < 0) {
+      e.preventDefault();
+      setFormError("Enter a valid non-negative service cost.");
+      return;
+    }
+    if (isEditing) handleUpdateServiceLog(editingServiceLog.id, e);
+    else handleAddServiceLog(e);
+  };
 
   return (
     <Modal
@@ -29,6 +49,7 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
       onClose={closeModal}
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
+        <FormError message={formError} />
         <div className={styles.fieldRow}>
           <div className={styles.fieldGroup}>
             <label htmlFor="service-date" className={styles.label}>
@@ -45,13 +66,14 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
           </div>
           <div className={styles.fieldGroup}>
             <label htmlFor="service-odometer" className={styles.label}>
-              ODOMETER
+              ODOMETER ({distUnit})
             </label>
             <input
               id="service-odometer"
               name="odometer"
               type="number"
-              defaultValue={editingServiceLog?.odometerReading ?? ""}
+              min="0"
+              defaultValue={distanceForInput(editingServiceLog?.odometerReading, unitSystem)}
               required
               className={styles.input}
             />

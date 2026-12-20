@@ -1,16 +1,27 @@
 import { memo, useState } from "react";
 import styles from "@/EsteCosmos/esteCosmos.module.css";
-import { useModal } from "@/contexts/ui/contexts";
+import { useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { getLocalDateString } from "@/util/fuel-utils";
+import {
+  distanceForInput,
+  distanceUnitLabel,
+  volumeForInput,
+  volumeUnitLabel,
+} from "@/util/units";
 import { Modal } from "@/ui/modal";
+import { FormError } from "@/ui/formError";
 
 /**
  * Modal for creating or editing a fleet fuel telemetry entry.
+ * Uses the active unit system from Settings (stored canonically as mi/gal).
+ * Note: price-per-unit input is intentionally omitted to avoid pump rounding drift.
  */
 export const FuelLogModal = memo(function FuelLogModal() {
   const { activeModal, closeModal } = useModal();
+  const { unitSystem } = useTheme();
   const { handleAddFuelLog, handleUpdateFuelLog, sortedFuelEntries } = useFleet();
+  const [formError, setFormError] = useState("");
 
   const editingFuelLog = activeModal?.type === "fuel" ? activeModal.entry : null;
   const isEditing = Boolean(editingFuelLog);
@@ -18,15 +29,33 @@ export const FuelLogModal = memo(function FuelLogModal() {
     editingFuelLog ? Boolean(editingFuelLog.isFull) : true,
   );
 
+  const distUnit = distanceUnitLabel(unitSystem).toUpperCase();
+  const volUnit = volumeUnitLabel(unitSystem).toUpperCase();
+
   // "Memory" feature: find unique previous gas stations and the most recent one
   const previousStations = [
     ...new Set(sortedFuelEntries.map((e) => e.gasStation).filter((s) => s && s.trim())),
   ];
   const lastStation = editingFuelLog?.gasStation ?? sortedFuelEntries[0]?.gasStation ?? "";
 
-  const onSubmit = isEditing
-    ? (e) => handleUpdateFuelLog(editingFuelLog.id, e)
-    : handleAddFuelLog;
+  const onSubmit = (e) => {
+    setFormError("");
+    const fd = new FormData(e.currentTarget);
+    const odo = parseFloat(fd.get("odometer"));
+    const qty = parseFloat(fd.get("quantity"));
+    if (!Number.isFinite(odo) || odo < 0) {
+      e.preventDefault();
+      setFormError(`Enter a valid odometer reading (${distUnit}).`);
+      return;
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      e.preventDefault();
+      setFormError(`Enter a fuel volume greater than 0 (${volUnit}).`);
+      return;
+    }
+    if (isEditing) handleUpdateFuelLog(editingFuelLog.id, e);
+    else handleAddFuelLog(e);
+  };
 
   return (
     <Modal
@@ -35,6 +64,7 @@ export const FuelLogModal = memo(function FuelLogModal() {
       onClose={closeModal}
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
+        <FormError message={formError} />
         <div className={styles.fieldRow}>
           <div className={styles.fieldGroup}>
             <label htmlFor="fuel-day" className={styles.label}>
@@ -51,13 +81,14 @@ export const FuelLogModal = memo(function FuelLogModal() {
           </div>
           <div className={styles.fieldGroup}>
             <label htmlFor="fuel-odometer" className={styles.label}>
-              ODOMETER
+              ODOMETER ({distUnit})
             </label>
             <input
               id="fuel-odometer"
               name="odometer"
               type="number"
-              defaultValue={editingFuelLog?.odometer ?? ""}
+              min="0"
+              defaultValue={distanceForInput(editingFuelLog?.odometer, unitSystem)}
               required
               className={styles.input}
             />
@@ -85,14 +116,15 @@ export const FuelLogModal = memo(function FuelLogModal() {
         <div className={styles.fieldRow}>
           <div className={styles.fieldGroup}>
             <label htmlFor="fuel-quantity" className={styles.label}>
-              VOLUME (G)
+              VOLUME ({volUnit})
             </label>
             <input
               id="fuel-quantity"
               name="quantity"
               type="number"
-              step="0.001"
-              defaultValue={editingFuelLog?.fuelQuantity ?? ""}
+              step={unitSystem === "metric" ? "0.01" : "0.001"}
+              min="0.001"
+              defaultValue={volumeForInput(editingFuelLog?.fuelQuantity, unitSystem)}
               required
               className={styles.input}
             />
@@ -106,6 +138,7 @@ export const FuelLogModal = memo(function FuelLogModal() {
               name="totalPrice"
               type="number"
               step="0.01"
+              min="0"
               defaultValue={editingFuelLog?.totalPrice ?? ""}
               className={styles.input}
             />

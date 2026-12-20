@@ -7,6 +7,9 @@ import {
   Cpu,
   ChevronLeft,
   ChevronRight,
+  CalendarClock,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { VehicleCard } from "@/EsteCosmos/components/vehicleCard";
 import { FuelLogTable } from "@/EsteCosmos/components/fuelLogTable";
@@ -16,6 +19,9 @@ import {
   PressureBadge,
   TireHistory,
 } from "@/EsteCosmos/components/diagnosticsPanel";
+import { HoldToConfirmButton } from "@/ui/holdToConfirmButton";
+import { parseLocalDate } from "@/util/fuel-utils";
+import { distanceUnitLabel, formatDistance } from "@/util/units";
 import { useNavigation, useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useAnalytics } from "@/contexts/useAnalytics";
@@ -29,8 +35,49 @@ const DASHBOARD_TABS = [
 ];
 const EMPTY_ENTRIES = [];
 
+function formatRemainingSubtitle(remainingMiles, unitSystem) {
+  if (remainingMiles === null || remainingMiles === undefined) return null;
+  const unit = distanceUnitLabel(unitSystem);
+  const absText = formatDistance(Math.abs(remainingMiles), unitSystem);
+  return remainingMiles <= 0 ? `Overdue by ${absText} ${unit}` : `${absText} ${unit} remaining`;
+}
+
+function getReminderStatus(item, currentOdometer, unitSystem) {
+  const parts = [];
+  let isDue = false;
+  if (item.intervalMiles && typeof item.lastServiceOdometer === "number" && currentOdometer !== null) {
+    const remaining = Math.round(item.intervalMiles - (currentOdometer - item.lastServiceOdometer));
+    const unit = distanceUnitLabel(unitSystem);
+    if (remaining <= 0) {
+      isDue = true;
+      parts.push(`Overdue ${formatDistance(Math.abs(remaining), unitSystem)} ${unit}`);
+    } else {
+      parts.push(`${formatDistance(remaining, unitSystem)} ${unit} left`);
+    }
+  } else if (item.intervalMiles) {
+    parts.push(`Every ${formatDistance(item.intervalMiles, unitSystem)} ${distanceUnitLabel(unitSystem)}`);
+  }
+
+  if (item.dueDate) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diffDays = Math.round((parseLocalDate(item.dueDate).getTime() - today.getTime()) / 86_400_000);
+    if (diffDays < 0) {
+      isDue = true;
+      parts.push(`${Math.abs(diffDays)}d overdue`);
+    } else if (diffDays === 0) {
+      isDue = true;
+      parts.push("Due today");
+    } else {
+      parts.push(`${diffDays}d left (${item.dueDate})`);
+    }
+  }
+
+  return { text: parts.join(" · "), isDue };
+}
+
 /**
- * Dashboard (Hangar) view — fleet overview, diagnostics sidebar, and compact recent-5 logs.
+ * Dashboard (Hangar) view — fleet overview, diagnostics sidebar, custom reminders, and compact recent-5 logs.
  */
 export const DashboardView = memo(function DashboardView() {
   const { activeTab, setActiveTab } = useNavigation();
@@ -43,9 +90,19 @@ export const DashboardView = memo(function DashboardView() {
     sortedFuelEntries,
     sortedServiceEntries,
     sortedTireEntries,
+    sortedMaintenanceItems,
     handleSelectVehicle,
+    handleDeleteMaintenanceItem,
   } = useFleet();
-  const { alerts, oilHealth, tireHealth, lowTirePsi } = useAnalytics();
+  const {
+    alerts,
+    oilHealth,
+    tireHealth,
+    oilRemainingMiles,
+    tireRemainingMiles,
+    currentOdometer,
+    lowTirePsi,
+  } = useAnalytics();
 
   const latestTire = sortedTireEntries.length > 0 ? sortedTireEntries[0] : null;
   const activeTabIndex = Math.max(
@@ -184,11 +241,17 @@ export const DashboardView = memo(function DashboardView() {
             <div className={`${sharedStyles.retroCard} ${styles.diagnosticsCard}`}>
               <h3 className={styles.diagnosticsTitle}>DIAGNOSTICS</h3>
               <div className={styles.diagnosticsBody}>
-                <HealthIndicator label="ENGINE OIL" value={oilHealth} icon={<Atom size={20} />} />
+                <HealthIndicator
+                  label="ENGINE OIL"
+                  value={oilHealth}
+                  icon={<Atom size={20} />}
+                  subtitle={formatRemainingSubtitle(oilRemainingMiles, unitSystem)}
+                />
                 <HealthIndicator
                   label="TIRE ROTATION"
                   value={tireHealth}
                   icon={<Rocket size={20} />}
+                  subtitle={formatRemainingSubtitle(tireRemainingMiles, unitSystem)}
                 />
                 <div className={sharedStyles.hullSection}>
                   <h4 className={sharedStyles.hullTitle}>
@@ -226,6 +289,65 @@ export const DashboardView = memo(function DashboardView() {
                   )}
                 </div>
               </div>
+            </div>
+
+            <div className={`${sharedStyles.retroCard} ${styles.remindersCard}`}>
+              <div className={styles.remindersHeader}>
+                <h3 className={styles.remindersTitle}>
+                  <CalendarClock size={18} /> REMINDERS
+                </h3>
+                <button
+                  type="button"
+                  className={styles.reminderAddBtn}
+                  onClick={() => openModal("reminder")}
+                >
+                  + ADD
+                </button>
+              </div>
+              {sortedMaintenanceItems.length === 0 ? (
+                <p className={styles.remindersEmpty}>
+                  Add custom schedules like air filter, brakes, coolant, or registration.
+                </p>
+              ) : (
+                <ul className={styles.remindersList}>
+                  {sortedMaintenanceItems.map((item) => {
+                    const status = getReminderStatus(item, currentOdometer, unitSystem);
+                    return (
+                      <li
+                        key={item.id}
+                        className={`${styles.reminderItem} ${
+                          status.isDue ? styles.reminderDue : ""
+                        }`}
+                      >
+                        <div className={styles.reminderInfo}>
+                          <span className={styles.reminderName}>{item.name}</span>
+                          {status.text && (
+                            <span className={styles.reminderStatus}>{status.text}</span>
+                          )}
+                        </div>
+                        <div className={styles.reminderActions}>
+                          <button
+                            type="button"
+                            className={styles.reminderIconBtn}
+                            aria-label={`Edit reminder ${item.name}`}
+                            onClick={() => openModal("reminder", item)}
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <HoldToConfirmButton
+                            className={`${styles.reminderIconBtn} ${styles.reminderDangerBtn}`}
+                            aria-label={`Delete reminder ${item.name}`}
+                            durationMs={600}
+                            onConfirm={() => handleDeleteMaintenanceItem(item)}
+                          >
+                            <Trash2 size={13} />
+                          </HoldToConfirmButton>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           </aside>
         </div>

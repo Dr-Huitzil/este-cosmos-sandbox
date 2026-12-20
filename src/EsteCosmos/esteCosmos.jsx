@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useRef, useMemo } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   Rocket,
   Zap,
@@ -13,10 +13,19 @@ import {
 } from "lucide-react";
 import { AuthScreen } from "@/EsteCosmos/views/authScreen";
 import { DashboardView } from "@/EsteCosmos/views/dashboardView";
+import {
+  PrivacyPage,
+  TermsPage,
+  NotFoundPage,
+  ThankYouPage,
+} from "@/EsteCosmos/views/staticPages";
 import { NavItem, MobileNavItem } from "@/EsteCosmos/components/navItem";
 import { QuickActionMenu } from "@/EsteCosmos/components/quickActionMenu";
 import { ErrorBoundary } from "@/ui/errorBoundary";
+import { ConsentBanner } from "@/ui/consentBanner";
 import { isSafePhotoURL } from "@/util/fuel-utils";
+import { trackEvent } from "@/util/analytics";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { useTheme, useNavigation, useModal } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +44,7 @@ const MODAL_COMPONENTS = {
   service: lazy(() => import("@/EsteCosmos/modals/serviceLogModal")),
   tire: lazy(() => import("@/EsteCosmos/modals/tireLogModal")),
   reclaim: lazy(() => import("@/EsteCosmos/modals/reclaimModal")),
+  reminder: lazy(() => import("@/EsteCosmos/modals/maintenanceItemModal")),
 };
 
 const NAV_ITEMS = [
@@ -43,6 +53,25 @@ const NAV_ITEMS = [
   { id: "analytics", desktopLabel: "SYSTEMS", mobileLabel: "STATS", Icon: LineChart },
   { id: "settings", desktopLabel: "CONSOLE", mobileLabel: "CONFIG", Icon: Settings },
 ];
+
+const VIEW_META = {
+  dashboard: {
+    title: "Hangar",
+    description: "Vehicle fleet overview, recent logs, oil/tire health, and active alerts.",
+  },
+  logs: {
+    title: "Blackbox Logs",
+    description: "Full searchable ledger for fuel, Berry Reclaim, service, and tire pressure records.",
+  },
+  analytics: {
+    title: "Systems Analytics",
+    description: "Efficiency trends, fuel prices, fleet comparison, TCO, and Berry Reclaim totals.",
+  },
+  settings: {
+    title: "Console Settings",
+    description: "Profile, themes, unit system, CSV/JSON backups, and MPG calibration.",
+  },
+};
 
 function ViewFallback() {
   return (
@@ -53,7 +82,8 @@ function ViewFallback() {
 }
 
 /**
- * EsteCosmosWindow — thin layout shell that routes views and lazy-loads secondary views/modals.
+ * EsteCosmosWindow — layout shell with view routing, static legal/404/welcome routes,
+ * consent banner, lazy-loaded views/modals, and empty-fleet guards.
  */
 export default function FuelTrackerWindow() {
   const { isDarkMode, toggleTheme } = useTheme();
@@ -64,12 +94,44 @@ export default function FuelTrackerWindow() {
   const { user, isUserLoading } = useUser();
   const isOnline = useOnlineStatus();
 
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== "undefined" ? window.location.pathname : "/",
+  );
+  const [showWelcome, setShowWelcome] = useState(false);
+
+  const navigatePath = useCallback((nextPath) => {
+    if (typeof window !== "undefined" && window.location.pathname !== nextPath) {
+      window.history.pushState({}, "", nextPath);
+    }
+    setPathname(nextPath);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onPopState = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const currentMeta = VIEW_META[currentView] || VIEW_META.dashboard;
+  useDocumentMeta(
+    user && pathname === "/" && !showWelcome
+      ? currentMeta
+      : { title: null, description: null },
+  );
+
+  useEffect(() => {
+    if (user && pathname === "/") {
+      trackEvent("view_change", { view: currentView });
+    }
+  }, [user, pathname, currentView]);
+
   const openActionModal = (type, fromFab = false) => {
     const requiresVehicle = type !== "vehicle";
     if (requiresVehicle && !selectedVehicleId) {
       toast({
         title: "ENLIST A VEHICLE FIRST",
-        description: "Add a vehicle before logging fuel, service, tires, or reclaims.",
+        description: "Add a vehicle before logging fuel, service, tires, reminders, or reclaims.",
       });
       if (fromFab) openFromFab("vehicle");
       else openModal("vehicle");
@@ -104,6 +166,33 @@ export default function FuelTrackerWindow() {
     setScrolledView((prev) => (prev === next ? prev : next));
   };
 
+  if (pathname === "/privacy") {
+    return (
+      <>
+        <PrivacyPage onBack={() => navigatePath("/")} />
+        <ConsentBanner onOpenPrivacy={() => navigatePath("/privacy")} />
+      </>
+    );
+  }
+
+  if (pathname === "/terms") {
+    return (
+      <>
+        <TermsPage onBack={() => navigatePath("/")} />
+        <ConsentBanner onOpenPrivacy={() => navigatePath("/privacy")} />
+      </>
+    );
+  }
+
+  if (pathname !== "/" && pathname !== "/index.html" && pathname !== "/welcome") {
+    return (
+      <>
+        <NotFoundPage onBack={() => navigatePath("/")} />
+        <ConsentBanner onOpenPrivacy={() => navigatePath("/privacy")} />
+      </>
+    );
+  }
+
   if (isUserLoading) {
     return (
       <div className={styles.loadingScreen}>
@@ -116,8 +205,31 @@ export default function FuelTrackerWindow() {
   if (!user) {
     return (
       <div className={styles.window}>
-        <AuthScreen />
+        <AuthScreen
+          onOpenLegal={navigatePath}
+          onSignupSuccess={() => {
+            setShowWelcome(true);
+            navigatePath("/welcome");
+          }}
+        />
+        <ConsentBanner onOpenPrivacy={() => navigatePath("/privacy")} />
       </div>
+    );
+  }
+
+  if (showWelcome || pathname === "/welcome") {
+    return (
+      <>
+        <ThankYouPage
+          userEmail={user.email}
+          onContinue={() => {
+            setShowWelcome(false);
+            navigatePath("/");
+            openModal("vehicle");
+          }}
+        />
+        <ConsentBanner onOpenPrivacy={() => navigatePath("/privacy")} />
+      </>
     );
   }
 
@@ -138,7 +250,7 @@ export default function FuelTrackerWindow() {
           </div>
         </div>
 
-        <nav className={styles.sidebarNav}>
+        <nav className={styles.sidebarNav} aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => (
             <NavItem
               key={item.id}
@@ -155,7 +267,7 @@ export default function FuelTrackerWindow() {
             {isSafePhotoURL(user.photoURL) ? (
               <img
                 src={user.photoURL}
-                alt={user.displayName || "Pilot"}
+                alt={user.displayName ? `${user.displayName} profile avatar` : "Pilot profile avatar"}
                 className={styles.sidebarAvatar}
               />
             ) : (
@@ -225,7 +337,8 @@ export default function FuelTrackerWindow() {
               className={`${styles.retroBtn} ${styles.refuelBtn}`}
               onClick={() => openActionModal("fuel", false)}
             >
-              <Zap size={16} className={styles.refuelZapIcon} /> {selectedVehicleId ? "REFUEL" : "ENLIST"}
+              <Zap size={16} className={styles.refuelZapIcon} />{" "}
+              {selectedVehicleId ? "REFUEL" : "ENLIST"}
             </button>
           </div>
         </header>
@@ -236,13 +349,13 @@ export default function FuelTrackerWindow() {
               {currentView === "dashboard" && <DashboardView />}
               {currentView === "logs" && <LogsView />}
               {currentView === "analytics" && <AnalyticsView />}
-              {currentView === "settings" && <SettingsView />}
+              {currentView === "settings" && <SettingsView onOpenLegal={navigatePath} />}
             </Suspense>
           </ErrorBoundary>
         </div>
 
         {/* ── Bottom nav (mobile) ──────────────────────────────── */}
-        <nav className={styles.bottomNav}>
+        <nav className={styles.bottomNav} aria-label="Mobile navigation">
           {NAV_ITEMS.slice(0, 2).map((item) => (
             <MobileNavItem
               key={item.id}
@@ -286,6 +399,8 @@ export default function FuelTrackerWindow() {
           ))}
         </nav>
       </main>
+
+      <ConsentBanner onOpenPrivacy={() => navigatePath("/privacy")} />
 
       {/* ── Lazy Modals ────────────────────────────────────────── */}
       {ActiveModalComponent && (

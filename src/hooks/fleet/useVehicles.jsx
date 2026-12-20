@@ -12,12 +12,18 @@ import {
   DEFAULT_OIL_INTERVAL_MILES,
   DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
 } from "@/util/constants";
+import {
+  distanceToCanonicalMiles,
+  pressureToCanonicalPsi,
+  volumeToCanonicalGallons,
+} from "@/util/units";
 
 const SUBCOLLECTIONS = [
   "fuelEntries",
   "serviceEntries",
   "tirePressureEntries",
   "reclaimEntries",
+  "maintenanceItems",
 ];
 const MAX_BATCH_WRITES = 500;
 const UNDO_TOAST_DURATION_MS = 5000;
@@ -40,7 +46,7 @@ async function deleteSubcollectionsForVehicle(firestore, userId, vehicleId) {
   }
 }
 
-export function useVehicles({ user, firestore, toast, onCloseModal }) {
+export function useVehicles({ user, firestore, toast, unitSystem = "imperial", onCloseModal }) {
   const [selectedId, setSelectedId] = useState(null);
   const pendingDeletesRef = useRef(new Map());
   const userId = user?.uid;
@@ -101,18 +107,20 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
         return null;
       }
 
-      const oilIntervalMiles = rawOil ? parseInt(rawOil, 10) : DEFAULT_OIL_INTERVAL_MILES;
+      const oilIntervalMiles = rawOil
+        ? distanceToCanonicalMiles(parseFloat(rawOil), unitSystem)
+        : DEFAULT_OIL_INTERVAL_MILES;
       if (!Number.isFinite(oilIntervalMiles) || oilIntervalMiles < 500 || oilIntervalMiles > 100_000) {
         toast({
           variant: "destructive",
           title: "Invalid Oil Interval",
-          description: "Oil interval must be between 500 and 100,000 miles.",
+          description: "Oil interval must correspond to 500–100,000 miles.",
         });
         return null;
       }
 
       const tireRotationIntervalMiles = rawRotation
-        ? parseInt(rawRotation, 10)
+        ? distanceToCanonicalMiles(parseFloat(rawRotation), unitSystem)
         : DEFAULT_TIRE_ROTATION_INTERVAL_MILES;
       if (
         !Number.isFinite(tireRotationIntervalMiles) ||
@@ -122,29 +130,31 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
         toast({
           variant: "destructive",
           title: "Invalid Rotation Interval",
-          description: "Tire rotation interval must be between 500 and 100,000 miles.",
+          description: "Tire rotation interval must correspond to 500–100,000 miles.",
         });
         return null;
       }
 
-      const targetPsi = rawPsi ? parseFloat(rawPsi) : DEFAULT_LOW_TIRE_PSI;
+      const targetPsi = rawPsi
+        ? pressureToCanonicalPsi(parseFloat(rawPsi), unitSystem)
+        : DEFAULT_LOW_TIRE_PSI;
       if (!Number.isFinite(targetPsi) || targetPsi < 10 || targetPsi > 150) {
         toast({
           variant: "destructive",
-          title: "Invalid Tire Alert PSI",
-          description: "Low tire PSI threshold must be between 10 and 150.",
+          title: "Invalid Tire Alert Pressure",
+          description: "Low tire threshold must correspond to 10–150 PSI.",
         });
         return null;
       }
 
       let tankCapacity = null;
       if (rawTank) {
-        tankCapacity = parseFloat(rawTank);
+        tankCapacity = volumeToCanonicalGallons(parseFloat(rawTank), unitSystem);
         if (!Number.isFinite(tankCapacity) || tankCapacity <= 0 || tankCapacity > 500) {
           toast({
             variant: "destructive",
             title: "Invalid Tank Capacity",
-            description: "Tank capacity must be between 0 and 500 gallons.",
+            description: "Tank capacity must correspond to 0.1–500 gallons.",
           });
           return null;
         }
@@ -162,7 +172,7 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
         fuelType,
       };
     },
-    [toast],
+    [toast, unitSystem],
   );
 
   const handleAddVehicle = useCallback(

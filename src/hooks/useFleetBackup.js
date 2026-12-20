@@ -9,6 +9,7 @@ const SUBCOLLECTIONS = [
   "serviceEntries",
   "tirePressureEntries",
   "reclaimEntries",
+  "maintenanceItems",
 ];
 
 const MAX_BATCH_WRITES = 500;

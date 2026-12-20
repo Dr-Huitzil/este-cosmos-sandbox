@@ -93,3 +93,51 @@ export function convertCostPerDistance(costPerMile, unitSystem) {
   if (value <= 0) return 0;
   return unitSystem === "metric" ? value / MILES_TO_KM : value;
 }
+
+export function distanceToCanonicalMiles(value, unitSystem) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return NaN;
+  return unitSystem === "metric" ? Math.round(num / MILES_TO_KM) : Math.round(num);
+}
+
+export function volumeToCanonicalGallons(value, unitSystem) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return NaN;
+  return unitSystem === "metric"
+    ? Number((num / GALLONS_TO_LITERS).toFixed(4))
+    : Number(num.toFixed(4));
+}
+
+export function pressureToCanonicalPsi(value, unitSystem) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return NaN;
+  return unitSystem === "metric"
+    ? Number((num / PSI_TO_BAR).toFixed(2))
+    : Number(num.toFixed(2));
+}
+
+export function distanceForInput(miles, unitSystem) {
+  if (miles === null || miles === undefined || miles === "") return "";
+  const num = Number(miles);
+  if (!Number.isFinite(num)) return "";
+  return unitSystem === "metric" ? Math.round(num * MILES_TO_KM) : Math.round(num);
+}
+
+export function volumeForInput(gallons, unitSystem) {
+  if (gallons === null || gallons === undefined || gallons === "") return "";
+  const num = Number(gallons);
+  if (!Number.isFinite(num)) return "";
+  return unitSystem === "metric"
+    ? Number((num * GALLONS_TO_LITERS).toFixed(2))
+    : Number(num.toFixed(3));
+}
+
+export function pressureForInput(psi, unitSystem) {
+  if (psi === null || psi === undefined || psi === "") return "";
+  const num = Number(psi);
+  if (!Number.isFinite(num)) return "";
+  return unitSystem === "metric"
+    ? Number((num * PSI_TO_BAR).toFixed(2))
+    : Number(num.toFixed(1));
+}
+

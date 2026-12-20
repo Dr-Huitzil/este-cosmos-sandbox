@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from "react";
 import { parseLocalDate } from "@/util/fuel-utils";
+import { distanceToCanonicalMiles } from "@/util/units";
 import { useVehicleSubcollection } from "./useVehicleSubcollection";
 
 const SERVICE_MESSAGES = {
@@ -9,12 +10,12 @@ const SERVICE_MESSAGES = {
 };
 const getDeleteDescription = (entry) => `${entry.serviceType} (${entry.date}) removed.`;
 
-export function useService({ user, firestore, toast, selectedVehicleId, onCloseModal }) {
+export function useService({ user, firestore, toast, selectedVehicleId, unitSystem = "imperial", onCloseModal }) {
   const parseServiceForm = useCallback(
     (form) => {
       const fd = new FormData(form);
       const cost = parseFloat(fd.get("cost"));
-      const odo = parseInt(fd.get("odometer"), 10);
+      const odo = distanceToCanonicalMiles(parseFloat(fd.get("odometer")), unitSystem);
       const reimbursableFlag = fd.get("reimbursable") === "on";
 
       if (!Number.isFinite(cost) || cost < 0 || cost > 999_999) {
@@ -46,7 +47,7 @@ export function useService({ user, firestore, toast, selectedVehicleId, onCloseM
         reimbursementAmount: rAmount,
       };
     },
-    [toast],
+    [toast, unitSystem],
   );
 
   const {

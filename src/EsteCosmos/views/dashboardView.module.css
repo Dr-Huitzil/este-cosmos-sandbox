@@ -301,3 +301,120 @@
   flex-direction: column;
   gap: 2rem;
 }
+
+.remindersCard {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.remindersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 4px solid hsl(var(--foreground));
+  padding-bottom: 0.5rem;
+}
+
+.remindersTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 1.125rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.reminderAddBtn {
+  padding: 0.3rem 0.65rem;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border: 3px solid hsl(var(--foreground));
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.remindersEmpty {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.45;
+}
+
+.remindersList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.reminderItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 3px solid hsl(var(--foreground));
+  background-color: hsl(var(--muted) / 0.55);
+}
+
+.reminderDue {
+  background-color: hsl(var(--third) / 0.22);
+  border-color: hsl(var(--third));
+}
+
+.reminderInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.reminderName {
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.reminderStatus {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: hsl(var(--muted-foreground));
+}
+
+.reminderActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.reminderIconBtn {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: hsl(var(--foreground));
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.reminderIconBtn:hover {
+  border-color: hsl(var(--foreground));
+}
+
+.reminderDangerBtn:hover {
+  border-color: hsl(var(--destructive));
+  color: hsl(var(--destructive));
+}

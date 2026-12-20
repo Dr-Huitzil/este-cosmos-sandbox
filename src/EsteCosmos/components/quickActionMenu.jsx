@@ -1,11 +1,12 @@
 import { memo } from "react";
-import { Zap, Wrench, Gauge, Rocket } from "lucide-react";
+import { Zap, Wrench, Gauge, Rocket, CalendarClock } from "lucide-react";
 import styles from "@/EsteCosmos/esteCosmos.module.css";
 
 const QUICK_ACTIONS = [
   { type: "fuel", label: "LOG FUEL", icon: <Zap size={16} /> },
   { type: "service", label: "LOG SERVICE", icon: <Wrench size={16} /> },
   { type: "tire", label: "LOG TIRES", icon: <Gauge size={16} /> },
+  { type: "reminder", label: "ADD REMINDER", icon: <CalendarClock size={16} /> },
   { type: "vehicle", label: "ENLIST VEHICLE", icon: <Rocket size={16} /> },
   { type: "reclaim", label: "BERRY RECLAIM", icon: <span className={styles.fabEmoji}>💰</span> },
 ];

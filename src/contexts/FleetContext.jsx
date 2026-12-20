@@ -1,7 +1,7 @@
 import { useMemo, useEffect } from "react";
 import { useFirestore, useUser, errorEmitter } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
-import { useModal } from "@/contexts/ui/contexts";
+import { useModal, useTheme } from "@/contexts/ui/contexts";
 import { FleetContext } from "./useFleet";
 
 import { useVehicles } from "@/hooks/fleet/useVehicles";
@@ -9,12 +9,14 @@ import { useFuel } from "@/hooks/fleet/useFuel";
 import { useService } from "@/hooks/fleet/useService";
 import { useTires } from "@/hooks/fleet/useTires";
 import { useReclaim } from "@/hooks/fleet/useReclaim";
+import { useMaintenanceItems } from "@/hooks/fleet/useMaintenanceItems";
 
 export function FleetProvider({ children }) {
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
   const { closeModal } = useModal();
+  const { unitSystem } = useTheme();
 
   // Global Firestore error listener
   useEffect(() => {
@@ -39,7 +41,7 @@ export function FleetProvider({ children }) {
     handleAddVehicle,
     handleUpdateVehicle,
     handleDeleteVehicle,
-  } = useVehicles({ user, firestore, toast, onCloseModal: closeModal });
+  } = useVehicles({ user, firestore, toast, unitSystem, onCloseModal: closeModal });
 
   const {
     fuelEntries,
@@ -48,7 +50,7 @@ export function FleetProvider({ children }) {
     handleUpdateFuelLog,
     handleDeleteFuelLog,
     handleMigrateMPG,
-  } = useFuel({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
+  } = useFuel({ user, firestore, toast, selectedVehicleId, unitSystem, onCloseModal: closeModal });
 
   const {
     serviceEntries,
@@ -56,7 +58,14 @@ export function FleetProvider({ children }) {
     handleAddServiceLog,
     handleUpdateServiceLog,
     handleDeleteServiceLog,
-  } = useService({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
+  } = useService({
+    user,
+    firestore,
+    toast,
+    selectedVehicleId,
+    unitSystem,
+    onCloseModal: closeModal,
+  });
 
   const {
     tireEntries,
@@ -64,7 +73,14 @@ export function FleetProvider({ children }) {
     handleAddTireLog,
     handleUpdateTireLog,
     handleDeleteTireLog,
-  } = useTires({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
+  } = useTires({
+    user,
+    firestore,
+    toast,
+    selectedVehicleId,
+    unitSystem,
+    onCloseModal: closeModal,
+  });
 
   const {
     reclaimEntries,
@@ -74,6 +90,21 @@ export function FleetProvider({ children }) {
     handleDeleteReclaim,
   } = useReclaim({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
 
+  const {
+    maintenanceItems,
+    sortedMaintenanceItems,
+    handleAddMaintenanceItem,
+    handleUpdateMaintenanceItem,
+    handleDeleteMaintenanceItem,
+  } = useMaintenanceItems({
+    user,
+    firestore,
+    toast,
+    selectedVehicleId,
+    unitSystem,
+    onCloseModal: closeModal,
+  });
+
   const contextValue = useMemo(
     () => ({
       selectedVehicleId,
@@ -82,11 +113,13 @@ export function FleetProvider({ children }) {
       serviceEntries,
       tireEntries,
       reclaimEntries,
+      maintenanceItems,
       selectedVehicle,
       sortedFuelEntries,
       sortedServiceEntries,
       sortedTireEntries,
       sortedReclaimEntries,
+      sortedMaintenanceItems,
       handleSelectVehicle,
       handleAddVehicle,
       handleUpdateVehicle,
@@ -103,6 +136,9 @@ export function FleetProvider({ children }) {
       handleAddReclaim,
       handleUpdateReclaim,
       handleDeleteReclaim,
+      handleAddMaintenanceItem,
+      handleUpdateMaintenanceItem,
+      handleDeleteMaintenanceItem,
       handleMigrateMPG,
     }),
     [
@@ -112,11 +148,13 @@ export function FleetProvider({ children }) {
       serviceEntries,
       tireEntries,
       reclaimEntries,
+      maintenanceItems,
       selectedVehicle,
       sortedFuelEntries,
       sortedServiceEntries,
       sortedTireEntries,
       sortedReclaimEntries,
+      sortedMaintenanceItems,
       handleSelectVehicle,
       handleAddVehicle,
       handleUpdateVehicle,
@@ -133,6 +171,9 @@ export function FleetProvider({ children }) {
       handleAddReclaim,
       handleUpdateReclaim,
       handleDeleteReclaim,
+      handleAddMaintenanceItem,
+      handleUpdateMaintenanceItem,
+      handleDeleteMaintenanceItem,
       handleMigrateMPG,
     ],
   );

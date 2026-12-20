@@ -143,6 +143,20 @@ export function validateSubcollectionRecord(subName, raw) {
       };
     }
 
+    case "maintenanceItems": {
+      const name = cleanString(raw.name, 80);
+      if (!name) return null;
+      const intervalMiles = raw.intervalMiles !== null && raw.intervalMiles !== undefined ? Number(raw.intervalMiles) : null;
+      const lastServiceOdometer = raw.lastServiceOdometer !== null && raw.lastServiceOdometer !== undefined ? Number(raw.lastServiceOdometer) : null;
+      return {
+        name,
+        intervalMiles: isFiniteInRange(intervalMiles, 100, 500_000) ? Math.round(intervalMiles) : null,
+        lastServiceOdometer: isFiniteInRange(lastServiceOdometer, 0, 9_999_999) ? Math.round(lastServiceOdometer) : null,
+        dueDate: cleanString(raw.dueDate, 20),
+        notes: cleanString(raw.notes, 300),
+      };
+    }
+
     default:
       return null;
   }
@@ -169,6 +183,7 @@ export function validateBackupPayload(parsed) {
       "serviceEntries",
       "tirePressureEntries",
       "reclaimEntries",
+      "maintenanceItems",
     ]) {
       const items = Array.isArray(rawVehicle[subName]) ? rawVehicle[subName] : [];
       const validItems = [];
