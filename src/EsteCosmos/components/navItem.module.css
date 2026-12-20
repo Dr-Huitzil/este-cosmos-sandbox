@@ -27,52 +27,50 @@
 
 /* Active / selected state — the currently active navigation page */
 .navItemActive {
-  background-color: hsl(var(--primary)); /* fills the item with the brand accent color to mark it as selected */
-  color: white;                          /* white icon + text ensures contrast on the colored background */
-  box-shadow: none;                      /* removes the raised shadow so the item looks pressed down */
-  transform: translate(2px, 2px);       /* shifts the item 2 px right-and-down, mimicking a physical button press */
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: none;
+  transform: translate(2px, 2px);
 }
 
 /* Wrapper that keeps the icon from shrinking when the label is long */
 .navIcon {
-  flex-shrink: 0;    /* prevents the icon container from collapsing when space is tight */
-  display: flex;     /* centers the Lucide icon svg inside the wrapper */
+  flex-shrink: 0;
+  display: flex;
   align-items: center;
 }
 
 /* Text label next to the icon */
 .navLabel {
-  font-size: 0.875rem;     /* 14 px — matches the navItem font-size for consistency */
-  font-weight: 900;        /* heavy weight reinforces the nav label hierarchy */
-  letter-spacing: -0.05em; /* tight tracking matches the item-level style */
+  font-size: 0.875rem;
+  font-weight: 900;
+  letter-spacing: -0.05em;
 }
 
 /* ─── Mobile Nav Item ──────────────────────────────────────────────────────── */
 
-/* Bottom-bar tab button on small screens — stacks icon above label */
 .mobileNavItem {
-  display: flex;          /* enables flex layout */
-  flex-direction: column; /* stacks the icon on top of the label */
-  align-items: center;    /* horizontally centers both the icon and the text */
-  gap: 0.25rem;           /* 4 px gap between the icon and the tiny label */
-  background: none;       /* transparent background — the tab bar provides its own surface */
-  border: none;           /* no border needed on the mobile tab style */
-  cursor: pointer;        /* hand cursor for tap affordance */
-  color: hsl(var(--muted-foreground)); /* muted color for non-active tabs to reduce visual noise */
-  opacity: 0.5;           /* dims non-active tabs further to make the active one stand out */
-  transition: opacity 0.15s, color 0.15s, transform 0.15s; /* smoothly animates between inactive and active states */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 3rem;
+  min-height: 3rem;
+  gap: 0.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: hsl(var(--muted-foreground));
+  transition: color 0.15s, transform 0.15s;
 }
 
-/* Active mobile tab — full visibility and accent color */
 .mobileNavItemActive {
-  color: hsl(var(--primary)); /* switches to the brand accent color to mark the selected tab */
-  opacity: 1;                 /* removes the dim effect so the active tab is fully visible */
-  transform: scale(1.1);      /* very slightly enlarges the active tab for a subtle "selected" pop */
+  color: hsl(var(--primary-text));
+  transform: scale(1.05);
 }
 
-/* Tiny label below the icon in the mobile tab bar */
 .mobileNavLabel {
-  font-size: 0.5rem;       /* 8 px — small enough to not dominate the icon */
-  font-weight: 900;        /* bold so it remains readable at 8 px */
-  text-transform: uppercase; /* all-caps keeps the label style consistent with the rest of the app */
+  font-size: 0.625rem;
+  font-weight: 900;
+  text-transform: uppercase;
 }

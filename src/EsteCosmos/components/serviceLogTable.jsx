@@ -1,20 +1,25 @@
 import { memo, useMemo } from "react";
-import { Wrench, CheckCircle2 } from "lucide-react";
+import { Wrench, CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { formatCurrency, parseLocalDate } from "../../util/fuel-utils";
+import { useUI } from "../../contexts/UIContext";
+import { useFleet } from "../../contexts/FleetContext";
 import styles from "./serviceLogTable.module.css";
 
 /**
- * Renders a table of service/maintenance log entries
- * wrapped in React.memo - only re-renders when entries array reference changes
+ * Renders a table of service/maintenance log entries with edit and delete actions.
+ * Wrapped in React.memo - only re-renders when entries array reference changes.
  * @param {{ entries: Array }} props
  */
 export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
+  const { handleEditServiceLog } = useUI();
+  const { handleDeleteServiceLog } = useFleet();
+
   const sortedEntries = useMemo(
     () =>
       [...entries].sort((a, b) => {
-        const d1 = new Date(b.date).getTime();
-        const d2 = new Date(a.date).getTime();
+        const d1 = parseLocalDate(b.date).getTime();
+        const d2 = parseLocalDate(a.date).getTime();
         if (d1 !== d2) return d1 - d2;
         return (b.odometerReading || 0) - (a.odometerReading || 0);
       }),
@@ -42,12 +47,13 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
             <th className={styles.th}>DATE</th>
             <th className={styles.th}>ODOMETER</th>
             <th className={`${styles.th} ${styles.thRight}`}>COST</th>
+            <th className={`${styles.th} ${styles.thRight}`}>ACTIONS</th>
           </tr>
         </thead>
         <tbody>
           {sortedEntries.map((entry) => (
             <tr key={entry.id} className={styles.row}>
-              <td className={styles.td}>
+              <td className={styles.td} data-label="SERVICE">
                 <div className={styles.cellStack}>
                   <div className={styles.serviceTypeRow}>
                     <span className={styles.serviceType}>
@@ -64,13 +70,13 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
                   </div>
                 </div>
               </td>
-              <td className={styles.td}>
+              <td className={styles.td} data-label="DATE">
                 {format(parseLocalDate(entry.date), "MMM dd, yyyy")}
               </td>
-              <td className={`${styles.td} ${styles.tdMono}`}>
+              <td className={`${styles.td} ${styles.tdMono}`} data-label="ODOMETER">
                 {entry.odometerReading.toLocaleString()}
               </td>
-              <td className={`${styles.td} ${styles.tdRight}`}>
+              <td className={`${styles.td} ${styles.tdRight}`} data-label="COST">
                 <div className={styles.costStack}>
                   <span className={styles.totalCost}>
                     {formatCurrency(entry.totalCost)}
@@ -83,6 +89,28 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
                       )}
                     </span>
                   )}
+                </div>
+              </td>
+              <td className={`${styles.td} ${styles.tdRight}`} data-label="ACTIONS">
+                <div className={styles.rowActions}>
+                  <button
+                    type="button"
+                    className={styles.rowActionBtn}
+                    aria-label={`Edit service ${entry.serviceType} on ${entry.date}`}
+                    title="Edit service record"
+                    onClick={() => handleEditServiceLog(entry)}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.rowActionBtn} ${styles.rowActionDanger}`}
+                    aria-label={`Delete service ${entry.serviceType} on ${entry.date}`}
+                    title="Delete service record"
+                    onClick={() => handleDeleteServiceLog(entry)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
               </td>
             </tr>

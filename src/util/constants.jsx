@@ -11,3 +11,5 @@ export const DATE_RANGES = [
   { label: "Orbital Year", value: "365" },
   { label: "All Journey", value: "all" },
 ];
+
+export const LOW_TIRE_PSI = 36;

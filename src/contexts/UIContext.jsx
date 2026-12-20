@@ -13,7 +13,13 @@ export function UIProvider({ children }) {
 
   const [currentView, setCurrentView] = useState("dashboard");
   const [activeTab, setActiveTab] = useState("fuel");
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "dark") return true;
+    if (savedTheme === "light") return false;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
 
   const [isNewVehicleOpen, setIsNewVehicleOpen] = useState(false);
   const [isNewFuelLogOpen, setIsNewFuelLogOpen] = useState(false);
@@ -22,17 +28,15 @@ export function UIProvider({ children }) {
   const [isNewReclaimOpen, setIsNewReclaimOpen] = useState(false);
   const [isMobileFabOpen, setIsMobileFabOpen] = useState(false);
 
+  const [editingVehicle, setEditingVehicle] = useState(null);
+  const [editingFuelLog, setEditingFuelLog] = useState(null);
+  const [editingServiceLog, setEditingServiceLog] = useState(null);
+  const [editingTireLog, setEditingTireLog] = useState(null);
+  const [editingReclaim, setEditingReclaim] = useState(null);
+
   const [isUpdating, setIsUpdating] = useState(false);
 
-  // Theme
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
-      setIsDarkMode(true);
-    }
-  }, []);
-
+  // Keep document class synchronized with theme state
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDarkMode);
   }, [isDarkMode]);
@@ -67,32 +71,96 @@ export function UIProvider({ children }) {
 
   const handleSetActiveTab = useCallback((tab) => setActiveTab(tab), []);
 
-  // Modals
-  const handleOpenNewVehicle = useCallback(() => setIsNewVehicleOpen(true), []);
-  const handleCloseNewVehicle = useCallback(() => setIsNewVehicleOpen(false), []);
-  const handleOpenFuelLog = useCallback(() => setIsNewFuelLogOpen(true), []);
-  const handleCloseFuelLog = useCallback(() => setIsNewFuelLogOpen(false), []);
-  const handleOpenServiceLog = useCallback(() => setIsNewServiceLogOpen(true), []);
-  const handleCloseServiceLog = useCallback(() => setIsNewServiceLogOpen(false), []);
-  const handleOpenTireLog = useCallback(() => setIsNewTireLogOpen(true), []);
-  const handleCloseTireLog = useCallback(() => setIsNewTireLogOpen(false), []);
-  const handleOpenReclaim = useCallback(() => setIsNewReclaimOpen(true), []);
-  const handleCloseReclaim = useCallback(() => setIsNewReclaimOpen(false), []);
+  // Modals (create or edit)
+  const handleOpenNewVehicle = useCallback(() => {
+    setEditingVehicle(null);
+    setIsNewVehicleOpen(true);
+  }, []);
+  const handleEditVehicle = useCallback((vehicle) => {
+    setEditingVehicle(vehicle);
+    setIsNewVehicleOpen(true);
+  }, []);
+  const handleCloseNewVehicle = useCallback(() => {
+    setIsNewVehicleOpen(false);
+    setEditingVehicle(null);
+  }, []);
+
+  const handleOpenFuelLog = useCallback(() => {
+    setEditingFuelLog(null);
+    setIsNewFuelLogOpen(true);
+  }, []);
+  const handleEditFuelLog = useCallback((entry) => {
+    setEditingFuelLog(entry);
+    setIsNewFuelLogOpen(true);
+  }, []);
+  const handleCloseFuelLog = useCallback(() => {
+    setIsNewFuelLogOpen(false);
+    setEditingFuelLog(null);
+  }, []);
+
+  const handleOpenServiceLog = useCallback(() => {
+    setEditingServiceLog(null);
+    setIsNewServiceLogOpen(true);
+  }, []);
+  const handleEditServiceLog = useCallback((entry) => {
+    setEditingServiceLog(entry);
+    setIsNewServiceLogOpen(true);
+  }, []);
+  const handleCloseServiceLog = useCallback(() => {
+    setIsNewServiceLogOpen(false);
+    setEditingServiceLog(null);
+  }, []);
+
+  const handleOpenTireLog = useCallback(() => {
+    setEditingTireLog(null);
+    setIsNewTireLogOpen(true);
+  }, []);
+  const handleEditTireLog = useCallback((entry) => {
+    setEditingTireLog(entry);
+    setIsNewTireLogOpen(true);
+  }, []);
+  const handleCloseTireLog = useCallback(() => {
+    setIsNewTireLogOpen(false);
+    setEditingTireLog(null);
+  }, []);
+
+  const handleOpenReclaim = useCallback(() => {
+    setEditingReclaim(null);
+    setIsNewReclaimOpen(true);
+  }, []);
+  const handleEditReclaim = useCallback((entry) => {
+    setEditingReclaim(entry);
+    setIsNewReclaimOpen(true);
+  }, []);
+  const handleCloseReclaim = useCallback(() => {
+    setIsNewReclaimOpen(false);
+    setEditingReclaim(null);
+  }, []);
+
   const handleToggleFab = useCallback(() => setIsMobileFabOpen((v) => !v), []);
 
   const fabOpenFuel = useCallback(() => {
+    setEditingFuelLog(null);
     setIsNewFuelLogOpen(true);
     setIsMobileFabOpen(false);
   }, []);
   const fabOpenService = useCallback(() => {
+    setEditingServiceLog(null);
     setIsNewServiceLogOpen(true);
     setIsMobileFabOpen(false);
   }, []);
+  const fabOpenTire = useCallback(() => {
+    setEditingTireLog(null);
+    setIsNewTireLogOpen(true);
+    setIsMobileFabOpen(false);
+  }, []);
   const fabOpenVehicle = useCallback(() => {
+    setEditingVehicle(null);
     setIsNewVehicleOpen(true);
     setIsMobileFabOpen(false);
   }, []);
   const fabOpenReclaim = useCallback(() => {
+    setEditingReclaim(null);
     setIsNewReclaimOpen(true);
     setIsMobileFabOpen(false);
   }, []);
@@ -152,6 +220,11 @@ export function UIProvider({ children }) {
     isNewTireLogOpen,
     isNewReclaimOpen,
     isMobileFabOpen,
+    editingVehicle,
+    editingFuelLog,
+    editingServiceLog,
+    editingTireLog,
+    editingReclaim,
     isUpdating,
     toggleTheme,
     navToDashboard,
@@ -160,30 +233,39 @@ export function UIProvider({ children }) {
     navToSettings,
     handleSetActiveTab,
     handleOpenNewVehicle,
+    handleEditVehicle,
     handleCloseNewVehicle,
     handleOpenFuelLog,
+    handleEditFuelLog,
     handleCloseFuelLog,
     handleOpenServiceLog,
+    handleEditServiceLog,
     handleCloseServiceLog,
     handleOpenTireLog,
+    handleEditTireLog,
     handleCloseTireLog,
     handleOpenReclaim,
+    handleEditReclaim,
     handleCloseReclaim,
     handleToggleFab,
     fabOpenFuel,
     fabOpenService,
+    fabOpenTire,
     fabOpenVehicle,
     fabOpenReclaim,
     handleSignOut,
     handleUpdateProfile
   }), [
     currentView, activeTab, isDarkMode, isNewVehicleOpen, isNewFuelLogOpen,
-    isNewServiceLogOpen, isNewTireLogOpen, isNewReclaimOpen, isMobileFabOpen, isUpdating,
-    toggleTheme, navToDashboard, navToLogs, navToAnalytics, navToSettings, handleSetActiveTab,
-    handleOpenNewVehicle, handleCloseNewVehicle, handleOpenFuelLog, handleCloseFuelLog,
-    handleOpenServiceLog, handleCloseServiceLog, handleOpenTireLog, handleCloseTireLog,
-    handleOpenReclaim, handleCloseReclaim, handleToggleFab, fabOpenFuel, fabOpenService,
-    fabOpenVehicle, fabOpenReclaim, handleSignOut, handleUpdateProfile
+    isNewServiceLogOpen, isNewTireLogOpen, isNewReclaimOpen, isMobileFabOpen,
+    editingVehicle, editingFuelLog, editingServiceLog, editingTireLog, editingReclaim,
+    isUpdating, toggleTheme, navToDashboard, navToLogs, navToAnalytics, navToSettings,
+    handleSetActiveTab, handleOpenNewVehicle, handleEditVehicle, handleCloseNewVehicle,
+    handleOpenFuelLog, handleEditFuelLog, handleCloseFuelLog, handleOpenServiceLog,
+    handleEditServiceLog, handleCloseServiceLog, handleOpenTireLog, handleEditTireLog,
+    handleCloseTireLog, handleOpenReclaim, handleEditReclaim, handleCloseReclaim,
+    handleToggleFab, fabOpenFuel, fabOpenService, fabOpenTire, fabOpenVehicle, fabOpenReclaim,
+    handleSignOut, handleUpdateProfile
   ]);
 
   return (

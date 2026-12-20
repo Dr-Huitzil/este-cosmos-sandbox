@@ -16,44 +16,42 @@ export const FirebaseProvider = ({
   auth,
 }) => {
   const [userAuthState, setUserAuthState] = useState({
+    authInstance: null,
     user: null,
-    isUserLoading: true, // Start loading until first auth event
     userError: null,
   });
 
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
-    if (!auth) { // If no Auth service instance, cannot determine user state
-      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
-      return;
-    }
-
-    setUserAuthState({ user: null, isUserLoading: true, userError: null }); // Reset on auth instance change
+    if (!auth) return undefined;
 
     const unsubscribe = onAuthStateChanged(
       auth,
-      (firebaseUser) => { // Auth state determined
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+      (firebaseUser) => {
+        setUserAuthState({ authInstance: auth, user: firebaseUser, userError: null });
       },
-      (error) => { // Auth listener error
+      (error) => {
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
-        setUserAuthState({ user: null, isUserLoading: false, userError: error });
+        setUserAuthState({ authInstance: auth, user: null, userError: error });
       }
     );
-    return () => unsubscribe(); // Cleanup
-  }, [auth]); // Depends on the auth instance
+    return () => unsubscribe();
+  }, [auth]);
 
   // Memoize the context value
   const contextValue = useMemo(() => {
     const servicesAvailable = !!(firebaseApp && firestore && auth);
+    const isResolved = userAuthState.authInstance === auth;
     return {
       areServicesAvailable: servicesAvailable,
       firebaseApp: servicesAvailable ? firebaseApp : null,
       firestore: servicesAvailable ? firestore : null,
       auth: servicesAvailable ? auth : null,
-      user: userAuthState.user,
-      isUserLoading: userAuthState.isUserLoading,
-      userError: userAuthState.userError,
+      user: auth && isResolved ? userAuthState.user : null,
+      isUserLoading: auth ? !isResolved : false,
+      userError: auth
+        ? (isResolved ? userAuthState.userError : null)
+        : new Error("Auth service not provided."),
     };
   }, [firebaseApp, firestore, auth, userAuthState]);
 
@@ -108,6 +106,7 @@ export const useFirebaseApp = () => {
 };
 
 export function useMemoFirebase(factory, deps) {
+  // eslint-disable-next-line react-hooks/use-memo, react-hooks/exhaustive-deps
   const memoized = useMemo(() => factory(), deps);
   
   if(typeof memoized !== 'object' || memoized === null) return memoized;

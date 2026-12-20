@@ -29,6 +29,6 @@
 
 /* Modifier: swaps the default dark header for the primary pink — used on the fuel-log card */
 .logCardHeaderPrimary {
-  background-color: hsl(var(--primary));   /* Espeon Pink header distinguishes Fuel from Service */
-  color: hsl(var(--foreground));           /* dark text on the pink background */
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
 }

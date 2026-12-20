@@ -1,49 +1,76 @@
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
 import styles from "../esteCosmos.module.css";
 import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
+import { getLocalDateString } from "../../util/fuel-utils";
 
 /**
- * Modal for logging a service / maintenance record.
+ * Modal for creating or editing a service / maintenance record.
  */
 export const ServiceLogModal = memo(function ServiceLogModal() {
-  const { handleCloseServiceLog } = useUI();
-  const { handleAddServiceLog, isReimbursable, handleIsReimbursable } = useFleet();
+  const { handleCloseServiceLog, editingServiceLog } = useUI();
+  const { handleAddServiceLog, handleUpdateServiceLog } = useFleet();
+
+  const isEditing = Boolean(editingServiceLog);
+  const [reimbursable, setReimbursable] = useState(
+    editingServiceLog ? Boolean(editingServiceLog.reimbursable) : false
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") handleCloseServiceLog();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleCloseServiceLog]);
+
+  const onSubmit = isEditing
+    ? (e) => handleUpdateServiceLog(editingServiceLog.id, e)
+    : handleAddServiceLog;
 
   return (
     <div className={styles.modalOverlay} onClick={handleCloseServiceLog}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="service-modal-title"
         className={`${styles.retroCard} ${styles.modalContent}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className={styles.modalTitle}>VEHICLE MAINTENANCE</h2>
-        <form onSubmit={handleAddServiceLog} className={styles.modalForm}>
+        <h2 id="service-modal-title" className={styles.modalTitle}>
+          {isEditing ? "EDIT MAINTENANCE" : "VEHICLE MAINTENANCE"}
+        </h2>
+        <form onSubmit={onSubmit} className={styles.modalForm}>
           <div className={styles.fieldRow}>
             <div className={styles.fieldGroup}>
-              <label className={styles.label}>DATE</label>
+              <label htmlFor="service-date" className={styles.label}>DATE</label>
               <input
+                id="service-date"
                 name="date"
                 type="date"
-                defaultValue={new Date().toLocaleDateString('en-CA')}
+                defaultValue={editingServiceLog?.date || getLocalDateString()}
                 required
                 className={styles.input}
               />
             </div>
             <div className={styles.fieldGroup}>
-              <label className={styles.label}>ODOMETER (LY)</label>
+              <label htmlFor="service-odometer" className={styles.label}>ODOMETER</label>
               <input
+                id="service-odometer"
                 name="odometer"
                 type="number"
+                defaultValue={editingServiceLog?.odometerReading ?? ""}
                 required
                 className={styles.input}
               />
             </div>
           </div>
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>SERVICE TYPE</label>
+            <label htmlFor="service-type" className={styles.label}>SERVICE TYPE</label>
             <select
+              id="service-type"
               name="serviceType"
-              defaultValue="Oil Change"
+              defaultValue={editingServiceLog?.serviceType || "Oil Change"}
               className={styles.select}
             >
               <option value="Oil Change">OIL CHANGE</option>
@@ -55,28 +82,34 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
             </select>
           </div>
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>PROVIDER</label>
+            <label htmlFor="service-provider" className={styles.label}>PROVIDER</label>
             <input
+              id="service-provider"
               name="provider"
               placeholder="Home Garage"
+              defaultValue={editingServiceLog?.provider || ""}
               className={styles.input}
             />
           </div>
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>DESCRIPTION</label>
+            <label htmlFor="service-description" className={styles.label}>DESCRIPTION</label>
             <textarea
+              id="service-description"
               name="description"
               placeholder="Mechanic notes..."
+              defaultValue={editingServiceLog?.description || ""}
               className={styles.textarea}
             />
           </div>
           <div className={styles.fieldRow}>
             <div className={styles.fieldGroup}>
-              <label className={styles.label}>TOTAL COST (CR)</label>
+              <label htmlFor="service-cost" className={styles.label}>TOTAL COST ($)</label>
               <input
+                id="service-cost"
                 name="cost"
                 type="number"
                 step="0.01"
+                defaultValue={editingServiceLog?.totalCost ?? ""}
                 required
                 className={styles.input}
               />
@@ -85,9 +118,10 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
               <div className={styles.checkRow}>
                 <input
                   id="reimbursable"
+                  name="reimbursable"
                   type="checkbox"
-                  checked={isReimbursable}
-                  onChange={handleIsReimbursable}
+                  checked={reimbursable}
+                  onChange={(e) => setReimbursable(e.target.checked)}
                   className={styles.check}
                 />
                 <label htmlFor="reimbursable" className={styles.label}>
@@ -96,13 +130,15 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
               </div>
             </div>
           </div>
-          {isReimbursable && (
+          {reimbursable && (
             <div className={styles.fieldGroup}>
-              <label className={styles.label}>RECLAIM AMOUNT</label>
+              <label htmlFor="service-reimbursement" className={styles.label}>RECLAIM AMOUNT</label>
               <input
+                id="service-reimbursement"
                 name="reimbursementAmount"
                 type="number"
                 step="0.01"
+                defaultValue={editingServiceLog?.reimbursementAmount ?? ""}
                 className={styles.input}
               />
             </div>
@@ -111,7 +147,7 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
             type="submit"
             className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}
           >
-            LOG REFIT
+            {isEditing ? "SAVE CHANGES" : "LOG REFIT"}
           </button>
         </form>
       </div>

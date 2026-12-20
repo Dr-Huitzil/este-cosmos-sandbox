@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
-import { useAuth, useFirestore, useUser } from "@/firebase";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import React, { createContext, useContext, useState, useCallback } from "react";
+import { useFirestore, useUser } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { useUI } from "./UIContext";
 
@@ -16,7 +15,6 @@ export function FleetProvider({ children }) {
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
-  const auth = useAuth(); // unused but keeping it for consistency if needed later
   
   const { 
     handleCloseNewVehicle, 
@@ -29,29 +27,6 @@ export function FleetProvider({ children }) {
   const [isFull, setIsFull] = useState(true);
   const [isReimbursable, setIsReimbursable] = useState(false);
 
-  const [isAiAuthorized, setIsAiAuthorized] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    if (user) {
-      const functions = getFunctions();
-      const checkAiAuthorization = httpsCallable(functions, "checkAiAuthorization");
-      checkAiAuthorization()
-        .then((result) => {
-          if (isMounted && result.data && result.data.isAuthorized) {
-            setIsAiAuthorized(true);
-          }
-        })
-        .catch((error) => {
-          console.error("Failed to check AI authorization:", error);
-          if (isMounted) setIsAiAuthorized(false);
-        });
-    } else {
-      setIsAiAuthorized(false);
-    }
-    return () => { isMounted = false; };
-  }, [user]);
-
   const handleIsFull = useCallback((e) => setIsFull(e.target.checked), []);
   const handleIsReimbursable = useCallback((e) => setIsReimbursable(e.target.checked), []);
 
@@ -60,43 +35,63 @@ export function FleetProvider({ children }) {
     selectedVehicle,
     vehicles,
     handleSelectVehicle,
-    handleAddVehicle
+    handleAddVehicle,
+    handleUpdateVehicle,
+    handleDeleteVehicle,
   } = useVehicles({ user, firestore, toast, handleCloseNewVehicle });
 
   const {
     fuelEntries,
     sortedFuelEntries,
     handleAddFuelLog,
-    handleMigrateMPG
-  } = useFuel({ user, firestore, toast, selectedVehicleId, isFull, isAiAuthorized, handleCloseFuelLog });
+    handleUpdateFuelLog,
+    handleDeleteFuelLog,
+    handleMigrateMPG,
+  } = useFuel({ user, firestore, toast, selectedVehicleId, isFull, handleCloseFuelLog });
 
   const {
     serviceEntries,
     sortedServiceEntries,
-    handleAddServiceLog
+    handleAddServiceLog,
+    handleUpdateServiceLog,
+    handleDeleteServiceLog,
   } = useService({ user, firestore, toast, selectedVehicleId, isReimbursable, handleCloseServiceLog });
 
   const {
     tireEntries,
     sortedTireEntries,
-    handleAddTireLog
+    handleAddTireLog,
+    handleUpdateTireLog,
+    handleDeleteTireLog,
   } = useTires({ user, firestore, toast, selectedVehicleId, handleCloseTireLog });
 
   const {
     reclaimEntries,
-    handleAddReclaim
+    handleAddReclaim,
+    handleUpdateReclaim,
+    handleDeleteReclaim,
   } = useReclaim({ user, firestore, toast, selectedVehicleId, handleCloseReclaim });
 
   const contextValue = React.useMemo(() => ({
     selectedVehicleId, vehicles, fuelEntries, serviceEntries, tireEntries, reclaimEntries,
     selectedVehicle, sortedFuelEntries, sortedServiceEntries, sortedTireEntries,
-    isFull, isReimbursable, isAiAuthorized, handleSelectVehicle, handleIsFull, handleIsReimbursable,
-    handleAddVehicle, handleAddFuelLog, handleAddServiceLog, handleAddTireLog, handleAddReclaim, handleMigrateMPG
+    isFull, isReimbursable, setIsFull, setIsReimbursable, handleSelectVehicle, handleIsFull, handleIsReimbursable,
+    handleAddVehicle, handleUpdateVehicle, handleDeleteVehicle,
+    handleAddFuelLog, handleUpdateFuelLog, handleDeleteFuelLog,
+    handleAddServiceLog, handleUpdateServiceLog, handleDeleteServiceLog,
+    handleAddTireLog, handleUpdateTireLog, handleDeleteTireLog,
+    handleAddReclaim, handleUpdateReclaim, handleDeleteReclaim,
+    handleMigrateMPG
   }), [
     selectedVehicleId, vehicles, fuelEntries, serviceEntries, tireEntries, reclaimEntries,
     selectedVehicle, sortedFuelEntries, sortedServiceEntries, sortedTireEntries,
-    isFull, isReimbursable, isAiAuthorized, handleSelectVehicle, handleIsFull, handleIsReimbursable,
-    handleAddVehicle, handleAddFuelLog, handleAddServiceLog, handleAddTireLog, handleAddReclaim, handleMigrateMPG
+    isFull, isReimbursable, handleSelectVehicle, handleIsFull, handleIsReimbursable,
+    handleAddVehicle, handleUpdateVehicle, handleDeleteVehicle,
+    handleAddFuelLog, handleUpdateFuelLog, handleDeleteFuelLog,
+    handleAddServiceLog, handleUpdateServiceLog, handleDeleteServiceLog,
+    handleAddTireLog, handleUpdateTireLog, handleDeleteTireLog,
+    handleAddReclaim, handleUpdateReclaim, handleDeleteReclaim,
+    handleMigrateMPG
   ]);
 
   return <FleetContext.Provider value={contextValue}>{children}</FleetContext.Provider>;

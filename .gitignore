@@ -27,3 +27,11 @@ dist-ssr
 # Firebase local config (contains project ID — keep off repo)
 .firebaserc
 coverage
+
+# Antigravity Agent Rules
+GEMINI.md
+.agent/
+.agents/
+
+.env
+.env.*

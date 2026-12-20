@@ -18,27 +18,25 @@
 .healthLabel {
   display: flex;
   align-items: center;
-  gap: 0.5rem;           /* 8 px between the icon and the text */
+  gap: 0.5rem;
   font-weight: 900;
-  font-size: 0.625rem;   /* 10 px — tiny caption style */
+  font-size: 0.6875rem;
   text-transform: uppercase;
-  color: hsl(var(--foreground));
+  color: hsl(var(--secondary-foreground));
 }
 
-/* Numeric percentage displayed on the right of the header row */
 .healthPercent {
   font-weight: 900;
-  font-size: 0.75rem;    /* 12 px — slightly larger than the label for emphasis */
-  color: hsl(var(--foreground));
+  font-size: 0.75rem;
+  color: hsl(var(--secondary-foreground));
 }
 
-/* The outer container of the progress bar — acts as the background / track */
 .healthBarTrack {
-  height: 1.25rem;       /* Slightly shorter for mobile density */
-  width: calc(100% - 4px); /* Subtract a tiny bit to avoid pixel-rounding overflows */
-  background-color: hsl(var(--foreground));
-  border: 2px solid hsl(var(--foreground));
-  padding: 3px;          /* inner padding creates a visual inset frame */
+  height: 1.25rem;
+  width: 100%;
+  background-color: hsl(var(--card));
+  border: 2px solid hsl(var(--secondary-foreground));
+  padding: 3px;
   box-sizing: border-box;
 }
 
@@ -60,69 +58,62 @@
 
 /* Tire-pressure section separated from the health bars above by a thick top border */
 .hullSection {
-  padding-top: 1.5rem;                           /* 24 px space below the border */
-  border-top: 4px solid hsl(var(--foreground));  /* divides the health bars from the pressure grid */
+  padding-top: 1.5rem;
+  border-top: 4px solid hsl(var(--secondary-foreground));
 }
 
-/* Section heading for the pressure grid; contains an icon + label */
 .hullTitle {
   font-size: 0.75rem;
   font-weight: 900;
   text-transform: uppercase;
-  margin-bottom: 1rem; /* space between the title and the 2-column pressure grid */
+  margin-bottom: 1rem;
   display: flex;
   align-items: center;
-  gap: 0.5rem;         /* space between the gauge icon and the text */
-  color: hsl(var(--foreground));
+  gap: 0.5rem;
+  color: hsl(var(--secondary-foreground));
 }
 
-/* 2×2 grid of tire-pressure badges (FL, FR, RL, RR) */
 .pressureGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr; /* two columns for four tire positions */
-  gap: 0.5rem;                     /* 8 px gutter between badges */
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
 }
 
-/* Default tire-pressure badge (normal pressure) */
 .pressureBadge {
-  padding: 0.75rem;                          /* comfortable touch target */
+  padding: 0.75rem;
   border: 2px solid hsl(var(--foreground));
-  box-shadow: 2px 2px 0px rgba(0,0,0,1);    /* small hard shadow */
-  background-color: hsl(var(--card));        /* white/dark card surface for normal tires */
+  box-shadow: 2px 2px 0px hsl(var(--shadow));
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
 }
 
-/* Modifier applied when a tire is LOW — overrides the badge background to pink alert color */
 .pressureBadgeLow {
-  background-color: hsl(var(--primary));    /* pink fills the badge to signal a low-pressure warning */
-  color: white;
-  /* Dot-grid texture over the pink to reinforce the "alert" visual language */
-  background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
-  background-size: 4px 4px;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: hsl(var(--primary-foreground));
 }
 
-/* Tiny label above the pressure value (e.g. "FL") */
 .pressureBadgeLabel {
-  font-size: 0.5rem;     /* 8 px — very small to avoid competing with the value */
+  font-size: 0.625rem;
   font-weight: 900;
   text-transform: uppercase;
-  opacity: 0.6;          /* dimmed so the eye goes to the number first */
-  color: hsl(var(--foreground));
+  margin: 0;
+  color: inherit;
 }
 
-/* The actual PSI number displayed in the badge */
 .pressureBadgeVal {
   font-weight: 900;
-  font-size: 0.75rem;    /* 12 px */
-  color: hsl(var(--foreground));
+  font-size: 0.875rem;
+  margin: 0.25rem 0 0;
+  color: inherit;
 }
 
-/* Shown when no tire-pressure data exists for this vehicle */
 .hullNoData {
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   text-transform: uppercase;
   font-style: italic;
-  color: hsl(var(--foreground));
+  color: hsl(var(--secondary-foreground));
 }
 
 /* ─── Tire History ─────────────────────────────────────────────────────────── */
@@ -157,37 +148,95 @@
 .tireRow {
   background-color: hsl(var(--card));
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 8px 8px 0px 0px rgba(0,0,0,1); /* hard drop shadow */
-  padding: 1.5rem;
+  box-shadow: 8px 8px 0px 0px hsl(var(--shadow));
+  padding: 1rem 1.25rem;
   display: flex;
-  justify-content: space-between; /* date left, pressure readings right */
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
 }
 
-/* The date of the tire check, dimmed so the pressure readings stand out */
 .tireDate {
   font-weight: 900;
   font-size: 0.75rem;
   text-transform: uppercase;
   font-style: italic;
-  opacity: 0.6;          /* visually de-emphasized date label */
-  color: hsl(var(--foreground));
+  color: hsl(var(--muted-foreground));
 }
 
-/* Inline list of FL / FR / RL / RR pressure readings */
 .tirePressures {
   display: flex;
-  gap: 1rem;         /* 16 px between each reading */
+  flex-wrap: wrap;
+  gap: 0.75rem;
   font-weight: 900;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
 }
 
-/* Low pressure reading — pink to match the badge alert color */
 .tireLow {
-  color: hsl(var(--primary));
+  color: hsl(var(--primary-text));
 }
 
-/* Normal pressure reading — teal to signal "all good" */
 .tireOk {
-  color: hsl(var(--secondary));
+  color: hsl(var(--secondary-text));
+}
+
+.tireToolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tireAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: 3px solid hsl(var(--foreground));
+  box-shadow: 3px 3px 0px hsl(var(--shadow));
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tireAddBtn:hover {
+  background-color: hsl(var(--muted));
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.rowActionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: transparent;
+  color: hsl(var(--foreground));
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .rowActionBtn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+.rowActionBtn:hover {
+  border-color: hsl(var(--foreground));
+  background-color: hsl(var(--muted));
+}
+
+.rowActionDanger:hover {
+  border-color: hsl(var(--destructive));
+  color: hsl(var(--destructive));
 }

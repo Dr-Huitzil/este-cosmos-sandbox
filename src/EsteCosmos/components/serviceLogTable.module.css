@@ -84,46 +84,27 @@
 
 /* Green checkmark icon that signals a reimbursable expense */
 .reimbursableBadge {
-  color: #10b981;     /* emerald-500 — a universally recognized "green = money back" signal */
+  color: hsl(var(--success));
   display: flex;
   align-items: center;
-  cursor: help;       /* ? cursor hints that hovering reveals more information via title attribute */
+  cursor: help;
 }
 
-/* Optional service description text — smaller and muted below the type name */
-.description {
-  font-size: 0.75rem;
-  color: hsl(var(--muted-foreground)); /* muted so it's readable but clearly secondary */
-  font-weight: 400;                    /* regular weight differentiates from the bold type name */
-}
-
-/* Tiny service-provider label (garage / shop name) */
-.provider {
-  font-size: 0.625rem;  /* 10 px — smallest text in the table */
-  font-weight: 700;
-  text-transform: uppercase;
-  opacity: 0.5;         /* heavily dimmed so it reads as metadata, not content */
-  color: hsl(var(--foreground));
-}
-
-/* Stacks total and net costs in a right-aligned column */
 .costStack {
   display: flex;
   flex-direction: column;
-  align-items: flex-end; /* right-aligns both cost lines */
+  align-items: flex-end;
 }
 
-/* The gross cost of the service */
 .totalCost {
   font-weight: 700;
-  color: hsl(var(--accent)); /* teal accent highlights the monetary value */
+  color: hsl(var(--secondary-text));
 }
 
-/* The net cost after reimbursement — green because money is coming back */
 .netCost {
-  font-size: 0.625rem;
-  color: #059669;   /* emerald-600 — slightly darker than #10b981 for better small-text contrast */
-  font-weight: 500;
+  font-size: 0.6875rem;
+  color: hsl(var(--success));
+  font-weight: 600;
 }
 
 /* ─── Empty State ────────────────────────────────────────────────────────────── */
@@ -158,4 +139,87 @@
   font-size: 0.75rem;
   color: hsl(var(--muted-foreground));
   margin-top: 0.25rem;
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.rowActionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: transparent;
+  color: hsl(var(--foreground));
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .rowActionBtn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+.rowActionBtn:hover {
+  border-color: hsl(var(--foreground));
+  background-color: hsl(var(--muted));
+}
+
+.rowActionDanger:hover {
+  border-color: hsl(var(--destructive));
+  color: hsl(var(--destructive));
+}
+
+/* Stacked card layout on small mobile screens (< 640px) */
+@media (max-width: 639px) {
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .row,
+  .td {
+    display: block;
+    width: 100%;
+  }
+
+  .row {
+    border: 3px solid hsl(var(--foreground));
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background-color: hsl(var(--card));
+    box-shadow: 4px 4px 0px hsl(var(--shadow));
+  }
+
+  .td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px dashed hsl(var(--border) / 0.4);
+    text-align: right;
+  }
+
+  .td:last-child {
+    border-bottom: none;
+  }
+
+  .td::before {
+    content: attr(data-label);
+    font-size: 0.625rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: hsl(var(--muted-foreground));
+    text-align: left;
+  }
 }

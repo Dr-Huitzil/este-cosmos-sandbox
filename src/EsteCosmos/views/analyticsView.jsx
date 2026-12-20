@@ -30,7 +30,6 @@ export const AnalyticsView = memo(function AnalyticsView() {
     fuelEfficiencyData,
     maintenanceSpendData,
     reimbursementStats,
-    isAiAuthorized,
   } = useAnalytics();
 
   return (
@@ -64,56 +63,45 @@ export const AnalyticsView = memo(function AnalyticsView() {
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#000000"
-                    opacity={0.1}
+                    stroke="hsl(var(--foreground))"
+                    opacity={0.15}
                   />
                   <XAxis
                     dataKey="date"
-                    tick={{ fontWeight: "bold", fontSize: 10 }}
+                    tick={{ fontWeight: "bold", fontSize: 10, fill: "hsl(var(--foreground))" }}
                   />
-                  <YAxis yAxisId="left" tick={{ fontWeight: "bold", fontSize: 10 }} />
-                  <YAxis yAxisId="right" orientation="right" tick={{ fontWeight: "bold", fontSize: 10, fill: "#ef4444" }} />
+                  <YAxis tick={{ fontWeight: "bold", fontSize: 10, fill: "hsl(var(--foreground))" }} />
                   <ReChartsTooltip
                     contentStyle={{
-                      backgroundColor: "#fff",
-                      border: "4px solid #000",
-                      borderRadius: 0,
-                      boxShadow: "8px 8px 0px #000",
+                      backgroundColor: "hsl(var(--popover))",
+                      color: "hsl(var(--popover-foreground))",
+                      border: "4px solid hsl(var(--foreground))",
+                      borderRadius: "var(--radius)",
+                      boxShadow: "8px 8px 0px hsl(var(--shadow))",
                     }}
                     labelStyle={{
                       fontWeight: 900,
-                      color: "hsl(var(--primary))",
+                      color: "hsl(var(--primary-text))",
                     }}
                   />
-                  <Legend 
-                    verticalAlign="top" 
+                  <Legend
+                    verticalAlign="top"
                     height={36}
                     wrapperStyle={{
                       fontWeight: 900,
                       fontSize: "10px",
                       textTransform: "uppercase",
+                      color: "hsl(var(--foreground))",
                     }}
                   />
                   <Line
-                    yAxisId="left"
-                    type="stepAfter" // could have monotone or natural for a smoother curve, but the straight lines fit the pixel art aesthetic better
+                    type="stepAfter"
                     dataKey="mpg"
                     name="EFFICIENCY (MPG)"
                     stroke="hsl(var(--primary))"
                     strokeWidth={4}
-                    dot={{ r: 5, fill: "#000" }}
+                    dot={{ r: 5, fill: "hsl(var(--foreground))" }}
                   />
-                  {isAiAuthorized && (
-                    <Line
-                      yAxisId="right"
-                      type="monotone"
-                      dataKey="anomalyScore"
-                      name="ANOMALY SCORE"
-                      stroke="#ef4444"
-                      strokeWidth={4}
-                      dot={{ r: 5, fill: "#000" }}
-                    />
-                  )}
                 </ReChartsLineChart>
               </ResponsiveContainer>
             ) : (
@@ -138,8 +126,8 @@ export const AnalyticsView = memo(function AnalyticsView() {
                       innerRadius={60}
                       outerRadius={90}
                       dataKey="value"
-                      stroke="#000"
-                      strokeWidth={4}
+                      stroke="hsl(var(--foreground))"
+                      strokeWidth={3}
                     >
                       {maintenanceSpendData.map((_, i) => (
                         <Cell
@@ -152,7 +140,15 @@ export const AnalyticsView = memo(function AnalyticsView() {
                         />
                       ))}
                     </Pie>
-                    <ReChartsTooltip />
+                    <ReChartsTooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--popover))",
+                        color: "hsl(var(--popover-foreground))",
+                        border: "4px solid hsl(var(--foreground))",
+                        borderRadius: "var(--radius)",
+                        boxShadow: "6px 6px 0px hsl(var(--shadow))",
+                      }}
+                    />
                     <Legend
                       verticalAlign="bottom"
                       height={36}

@@ -4,96 +4,93 @@
 :root {
   /* ── Light Mode ── */
   --background: 180 20% 95%;
-  /* very light cyan-tinted page background */
   --foreground: 250 20% 15%;
-  /* near-black with a blue tint — used for text and borders */
   --card: 0 0% 100%;
-  /* pure white card surface */
   --card-foreground: 250 20% 15%;
-  /* same dark foreground for text on cards */
   --popover: 0 0% 100%;
-  /* popover (dropdown/tooltip) background — same as card */
   --popover-foreground: 250 20% 15%;
-  /* popover text color */
   --primary: 289 100% 54.1%;
-  /* "Espeon Pink" — the main brand accent color */
-  --primary-foreground: 0 0% 100%;
-  /* white text on primary-colored backgrounds */
+  --primary-foreground: 250 20% 10%;
+  --primary-text: 289 85% 38%;
   --secondary: 199 100% 54.1%;
-  /* "Cyber Teal" — secondary accent used for highlights */
   --secondary-foreground: 250 20% 15%;
-  /* dark text on secondary-colored backgrounds */
+  --secondary-text: 199 95% 30%;
   --third: 19 100% 54.1%;
-  /* Orange for warnings or alerts */
-  /* --fourth: 40FF15 lime green. last color in the harmony*/
+  --third-foreground: 250 20% 15%;
+  --warning: 45 100% 58%;
+  --warning-foreground: 250 20% 10%;
+  --success: 158 82% 26%;
+  --success-foreground: 0 0% 100%;
   --muted: 187 20% 90%;
-  /* muted surface — a very light teal wash for subdued areas */
-  --muted-foreground: 250 10% 40%;
-  /* medium-gray text for captions and de-emphasized labels */
-  --accent: 187 75% 65%;
-  /* accent = secondary here */
-  --accent-foreground: 250 20% 15%;
-  --destructive: 0 84.2% 60.2%;
-  /* red for errors, destructive actions (e.g. delete, sign out) */
-  --destructive-foreground: 210 40% 98%;
-  /* near-white text on destructive backgrounds */
+  --muted-foreground: 250 10% 35%;
+  --accent: 199 95% 30%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 74% 42%;
+  --destructive-foreground: 0 0% 100%;
   --border: 250 20% 15%;
-  /* same as foreground — borders share the dark color */
   --input: 250 20% 15%;
-  /* input border color in the light theme */
-  --ring: 322 81% 65%;
-  /* focus ring color — matches primary (Espeon Pink) */
+  --ring: 289 95% 45%;
+  --shadow: 0 0% 0%;
+  --icon-sun: 42 100% 50%;
+  --icon-moon: 258 70% 48%;
   --radius: 0rem;
-  /* 0 radius enforces the sharp-cornered neo-brutalist look */
 
-  /* Font fallbacks since font-body was a tailwind alias */
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .dark {
   /* ── Dark Mode — overrides every token for a deep navy palette ── */
   --background: 250 20% 10%;
-  /* very dark blue-navy page background */
   --foreground: 180 20% 95%;
-  /* light cyan-white text so it reads on the dark bg */
   --card: 250 20% 12%;
-  /* slightly lighter than the background so cards appear raised */
   --card-foreground: 180 20% 95%;
   --popover: 250 20% 12%;
   --popover-foreground: 180 20% 95%;
   --primary: 289 100% 54.1%;
-  /* Espeon Pink stays the same — it's vivid enough on dark bg */
   --primary-foreground: 250 20% 10%;
+  --primary-text: 289 100% 74%;
   --secondary: 199 100% 54.1%;
-  /* Cyber Teal stays the same */
   --secondary-foreground: 250 20% 10%;
+  --secondary-text: 199 100% 62%;
+  --third: 19 100% 54.1%;
+  --third-foreground: 250 20% 10%;
+  --warning: 45 100% 58%;
+  --warning-foreground: 250 20% 10%;
+  --success: 158 64% 52%;
+  --success-foreground: 250 20% 10%;
   --muted: 250 20% 20%;
-  /* darker muted surface for dark mode */
-  --muted-foreground: 180 10% 70%;
-  /* slightly lighter than body text so it's still readable */
+  --muted-foreground: 180 12% 74%;
   --accent: 187 75% 65%;
   --accent-foreground: 250 20% 10%;
-  --destructive: 0 62.8% 30.6%;
-  /* darker red on dark bg to avoid eye strain */
+  --destructive: 0 63% 38%;
   --destructive-foreground: 180 20% 95%;
   --border: 187 75% 65%;
-  /* borders become Cyber Teal in dark mode for a neon effect */
   --input: 187 75% 65%;
-  --ring: 322 81% 65%;
+  --ring: 187 85% 68%;
+  --shadow: 199 100% 54.1%;
+  --icon-sun: 45 100% 60%;
+  --icon-moon: 258 90% 76%;
 }
 
 /* ─── Base Styles ───────────────────────────────────────────────────────────── */
 
 * {
-  /* Box sizing and border defaults */
   box-sizing: border-box;
   border-color: hsl(var(--border));
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary)) hsl(var(--muted));
+}
+
+:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 html,
 body,
 #root {
   height: 100%;
+  height: 100dvh;
 }
 
 body {

@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>este-cosmos-sandbox</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#c215ff" />
+    <title>Este Cosmos</title>
     <script>
       (function() {
         const savedTheme = localStorage.getItem("theme");
@@ -19,8 +21,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- Edge Impulse ML Model -->
-    <script src="/ai-model/edge-impulse-standalone.js"></script>
     <script type="module" src="/src/app/main.jsx"></script>
   </body>
 </html>

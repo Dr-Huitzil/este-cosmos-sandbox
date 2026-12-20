@@ -42,7 +42,7 @@ export const DashboardView = memo(function DashboardView() {
     selectedVehicleId,
     selectedVehicle,
     serviceEntries,
-    tireEntries,
+    sortedTireEntries,
     handleSelectVehicle,
   } = useFleet();
 
@@ -72,11 +72,11 @@ export const DashboardView = memo(function DashboardView() {
   );
 
   const activeTabTireEntries = useMemo(
-    () => tireEntries.filter((t) => t.vehicleId === selectedVehicleId),
-    [tireEntries, selectedVehicleId],
+    () => sortedTireEntries.filter((t) => t.vehicleId === selectedVehicleId),
+    [sortedTireEntries, selectedVehicleId],
   );
 
-  const latestTire = tireEntries.length > 0 ? tireEntries[0] : null;
+  const latestTire = activeTabTireEntries.length > 0 ? activeTabTireEntries[0] : null;
 
   return (
     <div className={styles.viewPad}>
@@ -134,6 +134,7 @@ export const DashboardView = memo(function DashboardView() {
             <div className={styles.tabCarousel}>
               <button
                 className={styles.carouselBtn}
+                aria-label="Previous tab"
                 onClick={() => {
                   const tabs = ["fuel", "maintenance", "tires"];
                   const idx = tabs.indexOf(activeTab);
@@ -155,6 +156,7 @@ export const DashboardView = memo(function DashboardView() {
               </div>
               <button
                 className={styles.carouselBtn}
+                aria-label="Next tab"
                 onClick={() => {
                   const tabs = ["fuel", "maintenance", "tires"];
                   const idx = tabs.indexOf(activeTab);

@@ -1,14 +1,9 @@
 import React, { createContext, useContext, useState, useMemo, useCallback } from "react";
 import { useFleet } from "./FleetContext";
-import { calculateHealth, calculateMPG } from "../util/fuel-utils";
+import { calculateHealth, calculateMPG, parseLocalDate } from "../util/fuel-utils";
+import { LOW_TIRE_PSI } from "../util/constants";
 
 const AnalyticsContext = createContext(null);
-
-const parseLocalDate = (dateString) => {
-  if (!dateString) return new Date(0);
-  const [year, month, day] = dateString.split('-');
-  return new Date(year, month - 1, day);
-};
 
 export function AnalyticsProvider({ children }) {
   const {
@@ -19,7 +14,6 @@ export function AnalyticsProvider({ children }) {
     sortedFuelEntries,
     sortedServiceEntries,
     sortedTireEntries,
-    isAiAuthorized
   } = useFleet();
 
   const [analyticsRange, setAnalyticsRange] = useState("14");
@@ -60,7 +54,7 @@ export function AnalyticsProvider({ children }) {
         { name: "SF", val: latest.frontRight },
         { name: "PA", val: latest.rearLeft },
         { name: "SA", val: latest.rearRight },
-      ].filter((p) => p.val < 28);
+      ].filter((p) => p.val < LOW_TIRE_PSI);
       if (lowTires.length > 0) {
         list.push({
           id: "tire-leak",
@@ -106,10 +100,9 @@ export function AnalyticsProvider({ children }) {
         .map(({ entry: e, mpg }) => ({
           date: shortDateFormatter.format(parseLocalDate(e.day)),
           mpg,
-          anomalyScore: isAiAuthorized && e.anomalyScore ? Number(e.anomalyScore.toFixed(3)) : 0,
         }));
     },
-    [filteredFuel, fuelEntries, shortDateFormatter, isAiAuthorized]
+    [filteredFuel, fuelEntries, shortDateFormatter]
   );
 
   const maintenanceSpendData = useMemo(() => {
@@ -136,10 +129,10 @@ export function AnalyticsProvider({ children }) {
 
   const contextValue = React.useMemo(() => ({
     analyticsRange, handleChangeRange, oilHealth, thrusterHealth, alerts,
-    fuelEfficiencyData, maintenanceSpendData, reimbursementStats, isAiAuthorized
+    fuelEfficiencyData, maintenanceSpendData, reimbursementStats
   }), [
     analyticsRange, handleChangeRange, oilHealth, thrusterHealth, alerts,
-    fuelEfficiencyData, maintenanceSpendData, reimbursementStats, isAiAuthorized
+    fuelEfficiencyData, maintenanceSpendData, reimbursementStats
   ]);
 
   return <AnalyticsContext.Provider value={contextValue}>{children}</AnalyticsContext.Provider>;

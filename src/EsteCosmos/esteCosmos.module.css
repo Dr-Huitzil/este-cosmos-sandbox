@@ -2,6 +2,7 @@
 
 .window {
   height: 100%;
+  height: 100dvh;
   display: flex;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
@@ -11,7 +12,7 @@
     url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000000' fill-opacity='0.04'%3E%3Ccircle cx='3' cy='3' r='1'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 100% 4px, 20px 20px;
   overflow: hidden;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
 }
 
 /* ─── Loading Screen ──────────────────────────────────────────────────────── */
@@ -79,12 +80,12 @@
   padding: 1rem;
   background-color: hsl(var(--primary));
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px rgba(0, 0, 0, 1);
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
   flex-shrink: 0;
 }
 
 .brandRocketIcon {
-  color: white;
+  color: hsl(var(--primary-foreground));
 }
 
 .brandText {
@@ -108,9 +109,7 @@
   text-transform: uppercase;
   letter-spacing: -0.05em;
   font-style: italic;
-  color: hsl(var(--secondary));
-  background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
-  background-size: 4px 4px;
+  color: hsl(var(--secondary-text));
 }
 
 /* Sidebar nav container (items live in NavItem.module.css) */
@@ -139,7 +138,7 @@
   height: 3rem;
   border-radius: 0;
   border: 2px solid hsl(var(--foreground));
-  box-shadow: 2px 2px 0px rgba(0, 0, 0, 1);
+  box-shadow: 2px 2px 0px hsl(var(--shadow));
   object-fit: cover;
 }
 
@@ -148,7 +147,7 @@
   height: 3rem;
   background-color: hsl(var(--muted));
   border: 2px solid hsl(var(--foreground));
-  box-shadow: 2px 2px 0px rgba(0, 0, 0, 1);
+  box-shadow: 2px 2px 0px hsl(var(--shadow));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -183,16 +182,21 @@
 .statusDot {
   width: 0.375rem;
   height: 0.375rem;
-  background-color: hsl(var(--secondary));
+  background-color: hsl(var(--success));
   border-radius: 50%;
   animation: pulse 2s ease-in-out infinite;
 }
 
+.statusDotOffline {
+  background-color: hsl(var(--destructive));
+  animation: none;
+}
+
 .statusText {
-  font-size: 0.5rem;
+  font-size: 0.625rem;
   font-weight: 700;
   text-transform: uppercase;
-  opacity: 0.6;
+  color: hsl(var(--muted-foreground));
 }
 
 /* ─── Main Content ────────────────────────────────────────────────────────── */
@@ -212,13 +216,13 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  height: 6rem;
+  min-height: 5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1rem;
+  padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) 0.5rem max(1rem, env(safe-area-inset-left, 0px));
   border-bottom: 8px solid hsl(var(--foreground));
-  background-color: hsl(var(--background) / 0.85);
+  background-color: hsl(var(--background) / 0.9);
   backdrop-filter: blur(12px);
   flex-shrink: 0;
 }
@@ -253,13 +257,16 @@
 
 
 .sunIcon {
-  color: #ffcc00;
-  /* Bright yellow for the light-mode switch */
+  color: hsl(var(--icon-sun));
 }
 
 .moonIcon {
-  color: #a78bfa;
-  /* Soft violet for the dark-mode switch */
+  color: hsl(var(--icon-moon));
+}
+
+.fabEmoji {
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .desktopQuickActions {
@@ -291,18 +298,16 @@
   align-items: center;
   gap: 0.5rem;
   height: 3rem;
-  padding: 0 1.5rem;
+  padding: 0 1.25rem;
   background-color: hsl(var(--primary));
-  color: white;
+  color: hsl(var(--primary-foreground));
 }
-
 
 /* View container */
 .viewContainer {
   flex: 1;
   overflow-y: auto;
-  padding-bottom: 8rem;
-  /* bottom nav clearance on mobile */
+  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {
@@ -357,20 +362,18 @@
 }
 
 .viewTitleAccent {
-  color: hsl(var(--primary));
-  background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
-  background-size: 4px 4px;
-  padding: 0 0.5rem;
+  color: hsl(var(--primary-text));
+  padding: 0 0.25rem;
 }
 
 .viewTitlePrimary {
-  color: hsl(var(--primary));
-  padding: 0 0.5rem;
+  color: hsl(var(--primary-text));
+  padding: 0 0.25rem;
 }
 
 .viewTitleSecondary {
-  color: hsl(var(--secondary));
-  padding: 0 0.5rem;
+  color: hsl(var(--secondary-text));
+  padding: 0 0.25rem;
 }
 
 /* ─── Shared Card (used by all views + modals) ────────────────────────────── */
@@ -378,7 +381,7 @@
 .retroCard {
   background-color: hsl(var(--card));
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+  box-shadow: 8px 8px 0px 0px hsl(var(--shadow));
 }
 
 /* ─── Bottom Mobile Nav ───────────────────────────────────────────────────── */
@@ -394,8 +397,8 @@
   background-color: hsl(var(--background));
   border-top: 8px solid hsl(var(--foreground));
   z-index: 40;
-  padding: 1rem;
-  height: 6rem;
+  padding: 0.5rem max(0.75rem, env(safe-area-inset-right, 0px)) max(0.75rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));
+  min-height: 5.5rem;
 }
 
 @media (min-width: 1024px) {
@@ -414,12 +417,12 @@
 }
 
 .fab {
-  width: 5rem;
-  height: 5rem;
+  width: 4.5rem;
+  height: 4.5rem;
   border-radius: 50%;
-  border: 8px solid hsl(var(--foreground));
+  border: 6px solid hsl(var(--foreground));
   background-color: hsl(var(--primary));
-  color: white;
+  color: hsl(var(--primary-foreground));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -434,13 +437,14 @@
 
 .fabMenu {
   position: absolute;
-  bottom: calc(100% + 2rem);
+  bottom: calc(100% + 1.25rem);
   left: 50%;
   transform: translateX(-50%);
   background-color: hsl(var(--card));
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 8px 8px 0px rgba(0, 0, 0, 1);
+  box-shadow: 8px 8px 0px hsl(var(--shadow));
   min-width: 13rem;
+  max-width: calc(100vw - 2rem);
   padding: 0.5rem;
   display: flex;
   flex-direction: column;
@@ -451,7 +455,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 1rem;
+  padding: 0.875rem 1rem;
   background: none;
   border: none;
   cursor: pointer;
@@ -464,12 +468,13 @@
   transition: background-color 0.1s;
 }
 
-.fabMenuItem:hover {
+.fabMenuItem:hover,
+.fabMenuItem:focus-visible {
   background-color: hsl(var(--primary));
-  color: white;
+  color: hsl(var(--primary-foreground));
 }
 
-/* ─── Modal Overlay (shared by all 4 modals) ──────────────────────────────── */
+/* ─── Modal Overlay (bottom sheet on mobile, centered on tablet+) ─────────── */
 
 .modalOverlay {
   position: fixed;
@@ -477,18 +482,33 @@
   background-color: rgba(0, 0, 0, 0.7);
   z-index: 50;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 1rem;
+  padding: 0;
 }
 
 .modalContent {
   width: 100%;
-  max-width: 28rem;
-  padding: 2.5rem;
+  max-width: 100%;
+  padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
   background-color: hsl(var(--card));
-  max-height: 90vh;
+  max-height: 92dvh;
   overflow-y: auto;
+  border-bottom: none;
+}
+
+@media (min-width: 640px) {
+  .modalOverlay {
+    align-items: center;
+    padding: 1rem;
+  }
+
+  .modalContent {
+    max-width: 28rem;
+    padding: 2rem;
+    max-height: 90dvh;
+    border-bottom: 4px solid hsl(var(--foreground));
+  }
 }
 
 .modalTitle {
@@ -533,12 +553,18 @@
 
 .fieldRow {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 1rem;
 }
 
+@media (min-width: 480px) {
+  .fieldRow {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .label {
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -550,19 +576,20 @@
   padding: 0 0.75rem;
   background-color: hsl(var(--muted));
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px rgba(0, 0, 0, 1);
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
   color: hsl(var(--foreground));
   font-size: 0.875rem;
   font-weight: 700;
   font-family: inherit;
-  outline: none;
   transition: border-color 0.15s;
   width: 100%;
   box-sizing: border-box;
 }
 
-.input:focus {
+.input:focus-visible {
   border-color: hsl(var(--primary));
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 .select {
@@ -570,36 +597,47 @@
   padding: 0 0.75rem;
   background-color: hsl(var(--muted));
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px rgba(0, 0, 0, 1);
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
   color: hsl(var(--foreground));
   font-size: 0.875rem;
   font-weight: 700;
   font-family: inherit;
-  outline: none;
   cursor: pointer;
   appearance: none;
   width: 100%;
+}
+
+.select:focus-visible {
+  border-color: hsl(var(--primary));
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 .textarea {
   padding: 0.75rem;
   background-color: hsl(var(--muted));
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px rgba(0, 0, 0, 1);
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
   color: hsl(var(--foreground));
   font-size: 0.875rem;
   font-family: inherit;
-  outline: none;
   resize: vertical;
   min-height: 6rem;
   width: 100%;
   box-sizing: border-box;
 }
 
+.textarea:focus-visible {
+  border-color: hsl(var(--primary));
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
 .checkRow {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 2.5rem;
 }
 
 .check {
@@ -610,6 +648,16 @@
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  .check {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .checkRow {
+    min-height: 2.75rem;
+  }
+}
+
 /* ─── Retro Button (shared everywhere) ───────────────────────────────────── */
 
 .retroBtn {
@@ -618,7 +666,7 @@
   justify-content: center;
   gap: 0.5rem;
   border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px rgba(0, 0, 0, 1);
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
   font-weight: 900;
   font-size: 0.875rem;
   text-transform: uppercase;
@@ -634,7 +682,7 @@
 .retroBtn:hover {
   background-color: hsl(var(--muted));
   border-color: hsl(var(--primary));
-  box-shadow: 6px 6px 0px rgba(0, 0, 0, 1);
+  box-shadow: 6px 6px 0px hsl(var(--shadow));
   transform: translate(-2px, -2px);
 }
 
@@ -658,14 +706,14 @@
   height: 4rem;
   font-size: 1.25rem;
   background-color: hsl(var(--primary));
-  color: white;
+  color: hsl(var(--primary-foreground));
 }
 
 .modalSubmitSecondary {
   height: 4rem;
   font-size: 1.25rem;
   background-color: hsl(var(--secondary));
-  color: hsl(var(--foreground));
+  color: hsl(var(--secondary-foreground));
 }
 
 .modalSubmitDark {

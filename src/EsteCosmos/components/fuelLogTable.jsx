@@ -1,33 +1,27 @@
 import { memo, useMemo, useState } from "react";
-import { MapPin, Zap, AlertTriangle, CheckCircle } from "lucide-react";
+import { MapPin, Zap, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
   formatCurrency,
   calculateMPG,
   parseLocalDate,
+  sortFuelEntries,
 } from "../../util/fuel-utils";
+import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
 import styles from "./fuelLogTable.module.css";
 
 /**
- * Render a table of fuel log entries
- * Wrapped in React.memo - only re-renders when entries reference change
+ * Render a table of fuel log entries with edit and delete actions.
+ * Wrapped in React.memo - only re-renders when entries reference changes.
  * @param {{ entries: Array }} props
  */
 export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
-  const { isAiAuthorized } = useFleet();
+  const { handleEditFuelLog } = useUI();
+  const { handleDeleteFuelLog } = useFleet();
   const [pageSize, setPageSize] = useState("5");
 
-  const sortedEntries = useMemo(
-    () =>
-      [...entries].sort((a, b) => {
-        const d1 = new Date(b.day).getTime();
-        const d2 = new Date(a.day).getTime();
-        if (d1 !== d2) return d1 - d2;
-        return (b.odometer || 0) - (a.odometer || 0);
-      }),
-    [entries],
-  );
+  const sortedEntries = useMemo(() => sortFuelEntries(entries), [entries]);
 
   const displayedEntries = useMemo(() => {
     if (pageSize === "all") return sortedEntries;
@@ -70,6 +64,7 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
             <th className={styles.th}>VOL</th>
             <th className={styles.th}>CR</th>
             <th className={`${styles.th} ${styles.thRight}`}>EFF</th>
+            <th className={`${styles.th} ${styles.thRight}`}>ACTIONS</th>
           </tr>
         </thead>
         <tbody>
@@ -77,42 +72,54 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
             const dynamicMPG = calculateMPG(entry, entries);
             return (
               <tr key={entry.id} className={styles.row}>
-                <td className={styles.td}>
+                <td className={styles.td} data-label="DATE / STATION">
                   <div className={styles.cellStack}>
                     <span className={styles.cellPrimary}>
                       {format(parseLocalDate(entry.day), "MMM dd, yyyy")}
                     </span>
                     {entry.gasStation && (
                       <span className={styles.cellSecondary}>
-                        <MapPin size={8} /> {entry.gasStation}
+                        <MapPin size={10} /> {entry.gasStation}
                       </span>
                     )}
                   </div>
                 </td>
-                <td className={`${styles.td} ${styles.tdMono}`}>
+                <td className={`${styles.td} ${styles.tdMono}`} data-label="ODO">
                   {entry.odometer?.toLocaleString()}
                 </td>
-                <td className={styles.td}>{entry.fuelQuantity}</td>
-                <td className={`${styles.td} ${styles.tdPrice}`}>
+                <td className={styles.td} data-label="VOL">{entry.fuelQuantity}</td>
+                <td className={`${styles.td} ${styles.tdPrice}`} data-label="COST">
                   {formatCurrency(entry.totalPrice)}
                 </td>
-                <td className={`${styles.td} ${styles.tdRight}`}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px" }}>
-                    {isAiAuthorized && entry.anomalyScore !== undefined && entry.anomalyScore !== null && (
-                      <span
-                        title={`Anomaly Score: ${entry.anomalyScore.toFixed(3)}`}
-                        style={{ display: "flex", alignItems: "center", gap: "4px", color: entry.anomalyScore >= 5.0 ? "#ef4444" : "#10b981" }}
-                      >
-                        {entry.anomalyScore >= 5.0 ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
-                      </span>
-                    )}
-                    {dynamicMPG > 0 ? (
-                      <span className={styles.effBadge}>{dynamicMPG} mpg</span>
-                    ) : (
-                      <span className={styles.partialLabel}>
-                        {entry.isFull ? "FULL TANK" : "PARTIAL"}
-                      </span>
-                    )}
+                <td className={`${styles.td} ${styles.tdRight}`} data-label="EFF">
+                  {dynamicMPG > 0 ? (
+                    <span className={styles.effBadge}>{dynamicMPG} mpg</span>
+                  ) : (
+                    <span className={styles.partialLabel}>
+                      {entry.isFull ? "FULL TANK" : "PARTIAL"}
+                    </span>
+                  )}
+                </td>
+                <td className={`${styles.td} ${styles.tdRight}`} data-label="ACTIONS">
+                  <div className={styles.rowActions}>
+                    <button
+                      type="button"
+                      className={styles.rowActionBtn}
+                      aria-label={`Edit fuel log ${entry.day}`}
+                      title="Edit fuel log"
+                      onClick={() => handleEditFuelLog(entry)}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.rowActionBtn} ${styles.rowActionDanger}`}
+                      aria-label={`Delete fuel log ${entry.day}`}
+                      title="Delete fuel log"
+                      onClick={() => handleDeleteFuelLog(entry)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </td>
               </tr>

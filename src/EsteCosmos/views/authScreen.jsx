@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/firebase";
 import {
   signInWithEmailAndPassword,
@@ -19,6 +19,15 @@ export function AuthScreen() {
   const [authTab, setAuthTab] = useState("login"); // login | sign up
   const [isForgotMode, setIsForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
+
+  useEffect(() => {
+    if (!isForgotMode) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setIsForgotMode(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isForgotMode]);
 
   /**
    * @param {React.FormEvent<HTMLFormElement>} e
@@ -145,12 +154,21 @@ export function AuthScreen() {
         )}
 
         {authTab === "login" && isForgotMode && (
-          <div className={styles.forgotOverlay}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="forgot-dialog-title"
+            className={styles.forgotOverlay}
+          >
             <form onSubmit={handleResetPassword} className={styles.form}>
-              <h3 className={styles.forgotTitle}>NEURAL RECOVERY</h3>
+              <h3 id="forgot-dialog-title" className={styles.forgotTitle}>NEURAL RECOVERY</h3>
               <p className={styles.forgotDesc}>Enter your registered email to reset access.</p>
               <div className={styles.fieldGroup}>
+                <label htmlFor="reset-email" className={styles.label}>
+                  Registered Email
+                </label>
                 <input
+                  id="reset-email"
                   type="email"
                   placeholder="PILOT@COSMOS.ORG"
                   required

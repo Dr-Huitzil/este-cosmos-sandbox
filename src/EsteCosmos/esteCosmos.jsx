@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import {
   Rocket,
   Zap,
@@ -10,6 +11,7 @@ import {
   Moon,
   Sun,
   Loader2,
+  Gauge,
 } from "lucide-react";
 import { AuthScreen } from "./views/authScreen";
 import { NavItem, MobileNavItem } from "./components/navItem";
@@ -25,7 +27,6 @@ import { ReclaimModal } from "./modals/reclaimModal";
 import { isSafePhotoURL } from "../util/fuel-utils";
 import { useUI } from "../contexts/UIContext";
 import { useUser } from "@/firebase";
-import { Toaster } from "@/ui/toaster";
 import styles from "./esteCosmos.module.css";
 
 /**
@@ -44,6 +45,11 @@ export default function FuelTrackerWindow() {
     isNewTireLogOpen,
     isNewReclaimOpen,
     isMobileFabOpen,
+    editingVehicle,
+    editingFuelLog,
+    editingServiceLog,
+    editingTireLog,
+    editingReclaim,
     navToDashboard,
     navToLogs,
     navToAnalytics,
@@ -52,11 +58,26 @@ export default function FuelTrackerWindow() {
     handleOpenFuelLog,
     fabOpenFuel,
     fabOpenService,
+    fabOpenTire,
     fabOpenReclaim,
     fabOpenVehicle,
     toggleTheme,
   } = useUI();
   const { user, isUserLoading } = useUser();
+  const [isOnline, setIsOnline] = useState(
+    () => (typeof navigator !== "undefined" ? navigator.onLine : true),
+  );
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   // ── Loading / auth guards ────────────────────────────────────────
   if (isUserLoading) {
@@ -72,7 +93,6 @@ export default function FuelTrackerWindow() {
     return (
       <div ref={rootRef} className={styles.window}>
         <AuthScreen />
-        <Toaster />
       </div>
     );
   }
@@ -138,8 +158,8 @@ export default function FuelTrackerWindow() {
               {user.displayName || "PILOT"}
             </p>
             <div className={styles.sidebarStatus}>
-              <span className={styles.statusDot} />
-              <p className={styles.statusText}>LINK ACTIVE</p>
+              <span className={`${styles.statusDot} ${!isOnline ? styles.statusDotOffline : ""}`} />
+              <p className={styles.statusText}>{isOnline ? "LINK ACTIVE" : "OFFLINE CACHE"}</p>
             </div>
           </div>
         </footer>
@@ -155,19 +175,21 @@ export default function FuelTrackerWindow() {
             <button
               className={`${styles.retroBtn} ${styles.iconBtn}`}
               onClick={toggleTheme}
+              aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
               title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-              style={{ color: isDarkMode ? "#ffcc00" : "#a78bfa" }}
             >
               {isDarkMode ? (
-                <Sun size={24} />
+                <Sun size={24} className={styles.sunIcon} />
               ) : (
-                <Moon size={24} />
+                <Moon size={24} className={styles.moonIcon} />
               )}
             </button>
             <div className={styles.desktopQuickActions}>
               <button
                 className={`${styles.retroBtn} ${styles.iconBtn}`}
                 onClick={handleToggleFab}
+                aria-label="Quick action menu"
+                aria-expanded={isMobileFabOpen}
                 title="Quick Action Menu"
               >
                 <Plus size={24} />
@@ -187,6 +209,13 @@ export default function FuelTrackerWindow() {
                   </button>
                   <button
                     className={styles.fabMenuItem}
+                    onClick={fabOpenTire}
+                  >
+                    {" "}
+                    <Gauge size={16} /> LOG TIRES
+                  </button>
+                  <button
+                    className={styles.fabMenuItem}
                     onClick={fabOpenVehicle}
                   >
                     {" "}
@@ -197,7 +226,7 @@ export default function FuelTrackerWindow() {
                     onClick={fabOpenReclaim}
                   >
                     {" "}
-                    <span style={{ fontSize: "16px", lineHeight: 1 }}>
+                    <span className={styles.fabEmoji}>
                       💰
                     </span>{" "}
                     LOG RECLAIM
@@ -237,8 +266,13 @@ export default function FuelTrackerWindow() {
           />
 
           <div className={styles.fabWrap}>
-            <button className={styles.fab} onClick={handleToggleFab}>
-              <Plus size={40} />
+            <button
+              className={styles.fab}
+              onClick={handleToggleFab}
+              aria-label="Quick action menu"
+              aria-expanded={isMobileFabOpen}
+            >
+              <Plus size={36} />
             </button>
             {isMobileFabOpen && (
               <div className={styles.fabMenu}>
@@ -250,13 +284,17 @@ export default function FuelTrackerWindow() {
                   {" "}
                   <Wrench size={16} /> LOG SERVICE
                 </button>
+                <button className={styles.fabMenuItem} onClick={fabOpenTire}>
+                  {" "}
+                  <Gauge size={16} /> LOG TIRES
+                </button>
                 <button className={styles.fabMenuItem} onClick={fabOpenVehicle}>
                   {" "}
                   <Rocket size={16} /> ENLIST VEHICLE
                 </button>
                 <button className={styles.fabMenuItem} onClick={fabOpenReclaim}>
                   {" "}
-                  <span style={{ fontSize: "16px", lineHeight: 1 }}>
+                  <span className={styles.fabEmoji}>
                     💰
                   </span>{" "}
                   LOG RECLAIM
@@ -281,13 +319,11 @@ export default function FuelTrackerWindow() {
       </main>
 
       {/* ── Modals ─────────────────────────────────────────────── */}
-      {isNewVehicleOpen && <VehicleModal />}
-      {isNewFuelLogOpen && <FuelLogModal />}
-      {isNewServiceLogOpen && <ServiceLogModal />}
-      {isNewTireLogOpen && <TireLogModal />}
-      {isNewReclaimOpen && <ReclaimModal />}
-
-      <Toaster />
+      {isNewVehicleOpen && <VehicleModal key={editingVehicle?.id || "new-vehicle"} />}
+      {isNewFuelLogOpen && <FuelLogModal key={editingFuelLog?.id || "new-fuel"} />}
+      {isNewServiceLogOpen && <ServiceLogModal key={editingServiceLog?.id || "new-service"} />}
+      {isNewTireLogOpen && <TireLogModal key={editingTireLog?.id || "new-tire"} />}
+      {isNewReclaimOpen && <ReclaimModal key={editingReclaim?.id || "new-reclaim"} />}
     </div>
   );
 }

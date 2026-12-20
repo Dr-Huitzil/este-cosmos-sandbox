@@ -94,90 +94,83 @@
 /* The cost-summary card; uses the primary accent as its background for visual emphasis */
 .bountyCard {
   padding: 2rem;
-  background-color: hsl(var(--primary)); /* pink card stands out as the financial highlight */
-  /* Halftone dot-grid textured on top of the pink background */
-  background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
-  background-size: 4px 4px;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
 }
 
-/* Italicized title within the bounty card */
 .bountyTitle {
-  font-style: italic; /* adds dynamism to the card heading */
+  font-style: italic;
+  color: hsl(var(--primary-foreground));
+  border-bottom-color: hsl(var(--primary-foreground));
 }
 
-/* Vertical list of budget rows */
 .bountyRows {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem; /* 24 px between each row */
+  gap: 1.5rem;
 }
 
-/* Single budget row: label on left, amount on right */
 .bountyRow {
   display: flex;
-  justify-content: space-between; /* label floats left, value floats right */
+  justify-content: space-between;
   align-items: center;
-  border-bottom: 2px solid hsl(var(--foreground)); /* thin separator line below each row */
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  border-bottom: 2px solid hsl(var(--primary-foreground));
   padding-bottom: 0.5rem;
 }
 
-/* Small uppercase descriptor for the budget line item */
 .bountyLabel {
   font-weight: 700;
-  font-size: 0.75rem;       /* 12 px — small label */
+  font-size: 0.75rem;
   text-transform: uppercase;
-  color: hsl(var(--foreground));
+  color: hsl(var(--primary-foreground));
 }
 
-/* Large number showing the dollar amount for each line item */
 .bountyAmount {
   font-weight: 900;
-  font-size: 1.5rem;        /* 24 px — makes the number the visual focus */
-  color: hsl(var(--foreground));
+  font-size: 1.5rem;
+  color: hsl(var(--primary-foreground));
 }
 
-/* Applied to the reimbursable amount — shifts it to the secondary teal color to distinguish it */
 .bountyReclaim {
-  color: hsl(var(--secondary));
+  color: hsl(var(--primary-foreground));
+  background-color: hsl(var(--secondary));
+  padding: 0.125rem 0.5rem;
+  border: 2px solid hsl(var(--primary-foreground));
 }
 
-/* The net total row overrides the separator border to avoid a double-line at the bottom */
 .bountyNetRow {
-  border-bottom: none;  /* removes the under-line on the final totals row */
-  padding-top: 0.5rem;  /* small gap separates it visually from the rows above */
+  border-bottom: none;
+  padding-top: 0.5rem;
 }
 
-/* Bold label for the net total line */
 .bountyNetLabel {
   font-weight: 900;
-  font-size: 0.875rem;      /* 14 px — slightly bigger than regular labels */
+  font-size: 0.875rem;
   text-transform: uppercase;
-  color: hsl(var(--foreground));
+  color: hsl(var(--primary-foreground));
 }
 
-/* Large display number for the final net amount — the most important figure on the card */
 .bountyNet {
   font-weight: 900;
-  font-size: 2.5rem;        /* 40 px — largest text in the card to draw the eye */
+  font-size: 2.5rem;
   font-style: italic;
-  letter-spacing: -0.05em; /* tight tracking on big display numbers */
-  color: hsl(var(--foreground));
+  letter-spacing: -0.05em;
+  color: hsl(var(--primary-foreground));
 }
 
-/* ─── Range Select ─────────────────────────────────────────────────────────── */
-
-/* Styled <select> dropdown for choosing the chart date range (30 / 90 / 365 days etc.) */
 .rangeSelect {
-  height: 3rem;             /* 48 px — matches button heights throughout the app */
+  height: 3rem;
   padding: 0 1rem;
-  background-color: hsl(var(--card));           /* card background keeps it neutral */
-  border: 4px solid hsl(var(--foreground));     /* thick neo-brutalist border */
-  box-shadow: 4px 4px 0px rgba(0,0,0,1);        /* hard offset shadow */
+  background-color: hsl(var(--card));
+  border: 4px solid hsl(var(--foreground));
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
   color: hsl(var(--foreground));
   font-weight: 900;
   font-size: 0.875rem;
   text-transform: uppercase;
   cursor: pointer;
-  appearance: none;         /* removes the browser's default dropdown arrow for consistent styling */
-  min-width: 12rem;         /* prevents the select from collapsing too narrow on small screens */
+  appearance: none;
+  min-width: 12rem;
 }

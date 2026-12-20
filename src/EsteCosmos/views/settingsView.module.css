@@ -14,12 +14,48 @@
   padding: 2rem; /* 32 px inner whitespace */
 }
 
-/* Modifier: swaps the card background to teal with a dot-grid texture for visual variety */
 .settingsCardSecondary {
-  background-color: hsl(var(--secondary)); /* Cyber Teal background */
-  /* Halftone dot-grid texture layered on the teal */
-  background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
-  background-size: 4px 4px; /* dot every 4 px */
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+}
+
+.settingsCardSecondary .settingsCardTitle,
+.settingsCardSecondary .themeLabel,
+.settingsCardSecondary .themeSubLabel,
+.settingsCardSecondary .cardDesc {
+  color: hsl(var(--secondary-foreground));
+  border-bottom-color: hsl(var(--secondary-foreground));
+}
+
+.cardDesc {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin: 0.75rem 0 1rem;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.4;
+}
+
+.backupActions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+@media (min-width: 480px) {
+  .backupActions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.backupBtn {
+  height: 3rem;
+  width: 100%;
+}
+
+.hiddenFileInput {
+  display: none;
 }
 
 /* Section heading inside a settings card — bold with a thick underline separator */
@@ -108,12 +144,11 @@
   gap: 1rem; /* 16 px between fields */
 }
 
-/* "SAVE CHANGES" button — full-width, pink, inherits .retroBtn styles from FuelTrackerWindow.module.css */
 .updateBtn {
-  height: 3rem;   /* 48 px */
+  height: 3rem;
   width: 100%;
-  background-color: hsl(var(--primary)); /* pink CTA */
-  color: white;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
 }
 
 /* ─── Theme Toggle ─────────────────────────────────────────────────────────── */
@@ -169,36 +204,35 @@
   transition: background-color 0.2s;
 }
 
-/* When the hidden checkbox is checked: track fills with the foreground color (dark = "on") */
-.toggleInput:checked + .toggleTrack {
-  background-color: hsl(var(--foreground));
+.toggleInput:focus-visible + .toggleTrack {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
-/* The sliding thumb pill inside the track */
+.toggleInput:checked + .toggleTrack {
+  background-color: hsl(var(--secondary-foreground));
+}
+
 .toggleThumb {
   position: absolute;
   top: 1px;
-  left: 1px;                          /* starts in the left (off) position */
-  width: 1rem;                        /* 16 px square thumb */
+  left: 1px;
+  width: 1rem;
   height: 1rem;
-  background-color: hsl(var(--primary)); /* pink thumb color */
+  background-color: hsl(var(--primary));
   transition: transform 0.2s;
 }
 
-/* When checked: slides the thumb to the right side of the track */
 .toggleInput:checked + .toggleTrack > .toggleThumb {
-  transform: translateX(1.5rem); /* moves 24 px right — (track width 48) - (thumb 16) - (padding 2×1) = 30... close enough */
+  transform: translateX(1.5rem);
 }
 
-/* ─── Sign Out ─────────────────────────────────────────────────────────────── */
-
-/* Large destructive button — red background to signal a non-recoverable action */
 .signOutBtn {
-  height: 4rem;     /* 64 px — taller than normal buttons to add visual weight to the action */
+  height: 4rem;
   width: 100%;
-  font-size: 1.25rem; /* 20 px — larger text reinforces the finality of signing out */
-  background-color: hsl(var(--destructive)); /* red fills the button to warn the user */
-  color: white;
+  font-size: 1.25rem;
+  background-color: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
 }
 
 @media (max-width: 640px) {
@@ -219,41 +253,5 @@
     gap: 1rem;
     text-align: center;
   }
-}
-
-.aiUpsellCard {
-  background-color: hsl(var(--primary));
-  color: white;
-  border-color: hsl(var(--foreground));
-}
-
-.aiUpsellCard .settingsCardTitle {
-  color: white;
-  border-bottom-color: white;
-}
-
-.aiUpsellCard .themeSubLabel {
-  color: white;
-  opacity: 0.9;
-}
-
-.uplinkBtn {
-  background-color: hsl(var(--foreground));
-  color: hsl(var(--primary));
-  width: 100%;
-  height: 3rem;
-  font-weight: 900;
-}
-
-.aiActiveCard {
-  background-color: hsl(var(--secondary));
-  border-color: hsl(var(--foreground));
-  /* Success pattern */
-  background-image: repeating-linear-gradient(45deg, 
-    transparent, 
-    transparent 10px, 
-    rgba(255,255,255,0.05) 10px, 
-    rgba(255,255,255,0.05) 20px
-  );
 }
 

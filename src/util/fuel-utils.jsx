@@ -9,17 +9,22 @@
  */
 
 export function calculateMPG(currentEntry, allEntries) {
-  if (!currentEntry.isFull) return 0;
+  if (!currentEntry || !currentEntry.isFull) return 0;
 
-  const sorted = [...allEntries].sort(
-    (a, b) => new Date(b.day).getTime() - new Date(a.day).getTime(),
-  );
+  // Sort by odometer descending so partial fill-ups between full tanks
+  // are accumulated accurately even for same-day or out-of-order logs.
+  const sorted = [...allEntries].sort((a, b) => {
+    const odoDiff = (b.odometer || 0) - (a.odometer || 0);
+    if (odoDiff !== 0) return odoDiff;
+    return parseLocalDate(b.day).getTime() - parseLocalDate(a.day).getTime();
+  });
 
   let totalFuel = currentEntry.fuelQuantity;
   let prevFullEntry = null;
 
   for (const entry of sorted) {
-    if (entry.odometer >= currentEntry.odometer) continue;
+    if (currentEntry.id && entry.id === currentEntry.id) continue;
+    if ((entry.odometer || 0) >= (currentEntry.odometer || 0)) continue;
 
     if (entry.isFull) {
       prevFullEntry = entry;
@@ -29,12 +34,52 @@ export function calculateMPG(currentEntry, allEntries) {
     totalFuel += entry.fuelQuantity;
   }
 
-  if (!prevFullEntry) return 0;
+  if (!prevFullEntry || totalFuel <= 0) return 0;
 
   const distance = currentEntry.odometer - prevFullEntry.odometer;
   if (distance <= 0) return 0;
 
   return Number((distance / totalFuel).toFixed(2));
+}
+
+/**
+ * Calculates overall full-to-full average MPG across a set of fuel entries.
+ * Returns "0" when fewer than two full fill-ups exist or fuel total is 0.
+ *
+ * @param {Array<{ id?: string, odometer: number, fuelQuantity: number, isFull: boolean, day: string }>} entries
+ * @returns {string}
+ */
+export function calculateAverageMPG(entries) {
+  if (!Array.isArray(entries) || entries.length < 2) return "0";
+
+  const sorted = [...entries].sort((a, b) => {
+    const dDiff = parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime();
+    if (dDiff !== 0) return dDiff;
+    return (a.odometer || 0) - (b.odometer || 0);
+  });
+
+  const firstFullIndex = sorted.findIndex((e) => e.isFull);
+  let lastFullIndex = -1;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    if (sorted[i].isFull) {
+      lastFullIndex = i;
+      break;
+    }
+  }
+
+  if (firstFullIndex === -1 || lastFullIndex <= firstFullIndex) return "0";
+
+  const firstFull = sorted[firstFullIndex];
+  const lastFull = sorted[lastFullIndex];
+
+  let totalFuel = 0;
+  for (let i = firstFullIndex + 1; i <= lastFullIndex; i++) {
+    totalFuel += sorted[i].fuelQuantity || 0;
+  }
+
+  const distance = (lastFull.odometer || 0) - (firstFull.odometer || 0);
+  if (totalFuel <= 0 || distance <= 0) return "0";
+  return (distance / totalFuel).toFixed(1);
 }
 
 /**
@@ -55,10 +100,23 @@ export function calculateDaysPassed(currentDateStr, previousDateStr) {
  * @returns {Date}
  */
 export function parseLocalDate(dateStr) {
-  if (!dateStr) return new Date();
-  const [year, month, day] = dateStr.split("-").map(Number);
-  // months are 0-indexed in JS Date constructor
-  return new Date(year, month - 1, day);
+  if (!dateStr) return new Date(0);
+  if (typeof dateStr === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    const [year, month, day] = dateStr.split("-").map(Number);
+    // months are 0-indexed in JS Date constructor
+    return new Date(year, month - 1, day);
+  }
+  const parsed = new Date(dateStr);
+  return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
+}
+
+/**
+ * Returns today's date (or a given Date) formatted as local YYYY-MM-DD.
+ * @param {Date} [date]
+ * @returns {string}
+ */
+export function getLocalDateString(date = new Date()) {
+  return date.toLocaleDateString("en-CA");
 }
 
 /**
@@ -79,9 +137,11 @@ export function formatCurrency(amount) {
  * @returns {Array}
  */
 export function sortFuelEntries(entries) {
-  return [...entries].sort(
-    (a, b) => new Date(b.day).getTime() - new Date(a.day).getTime(),
-  );
+  return [...entries].sort((a, b) => {
+    const dDiff = parseLocalDate(b.day).getTime() - parseLocalDate(a.day).getTime();
+    if (dDiff !== 0) return dDiff;
+    return (b.odometer || 0) - (a.odometer || 0);
+  });
 }
 
 /**
