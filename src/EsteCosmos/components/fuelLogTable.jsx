@@ -9,6 +9,9 @@ import {
 } from "../../util/fuel-utils";
 import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
+import { HoldToConfirmButton } from "../../ui/holdToConfirmButton";
+import { SwipeActionRow } from "../../ui/swipeActionRow";
+import { useDeleteCollapse } from "../../hooks/use-delete-collapse";
 import styles from "./fuelLogTable.module.css";
 
 /**
@@ -19,6 +22,7 @@ import styles from "./fuelLogTable.module.css";
 export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
   const { handleEditFuelLog } = useUI();
   const { handleDeleteFuelLog } = useFleet();
+  const { isCollapsing, triggerCollapse } = useDeleteCollapse(240);
   const [pageSize, setPageSize] = useState("5");
 
   const sortedEntries = useMemo(() => sortFuelEntries(entries), [entries]);
@@ -56,6 +60,51 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
           </select>
         </label>
       </div>
+      <div className={styles.mobileList}>
+        {displayedEntries.map((entry) => {
+          const dynamicMPG = calculateMPG(entry, entries);
+          return (
+            <SwipeActionRow
+              key={entry.id}
+              editLabel={`Edit fuel log ${entry.day}`}
+              deleteLabel={`Delete fuel log ${entry.day}`}
+              isCollapsing={isCollapsing(entry.id)}
+              onEdit={() => handleEditFuelLog(entry)}
+              onDelete={() => triggerCollapse(entry.id, () => handleDeleteFuelLog(entry))}
+            >
+              <div className={styles.mobileLeft}>
+                <span className={styles.mobilePrimary}>
+                  {format(parseLocalDate(entry.day), "MMM dd, yy")}
+                </span>
+                <span className={styles.mobileSub}>
+                  {entry.gasStation ? (
+                    <>
+                      <MapPin size={10} /> {entry.gasStation}
+                    </>
+                  ) : (
+                    entry.isFull ? "FULL TANK" : "PARTIAL"
+                  )}
+                </span>
+              </div>
+              <div className={styles.mobileRight}>
+                <div className={styles.mobileTopMeta}>
+                  <span className={styles.tdPrice}>{formatCurrency(entry.totalPrice)}</span>
+                  {dynamicMPG > 0 ? (
+                    <span className={styles.effBadge}>{dynamicMPG} mpg</span>
+                  ) : (
+                    <span className={styles.partialLabel}>
+                      {entry.isFull ? "FULL" : "PART"}
+                    </span>
+                  )}
+                </div>
+                <span className={styles.mobileStats}>
+                  {entry.odometer?.toLocaleString()} mi · {entry.fuelQuantity}g
+                </span>
+              </div>
+            </SwipeActionRow>
+          );
+        })}
+      </div>
       <table className={styles.table}>
         <thead>
           <tr className={styles.headerRow}>
@@ -71,7 +120,10 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
           {displayedEntries.map((entry) => {
             const dynamicMPG = calculateMPG(entry, entries);
             return (
-              <tr key={entry.id} className={styles.row}>
+              <tr
+                key={entry.id}
+                className={`${styles.row} ${isCollapsing(entry.id) ? styles.rowCollapsing : ""}`}
+              >
                 <td className={styles.td} data-label="DATE / STATION">
                   <div className={styles.cellStack}>
                     <span className={styles.cellPrimary}>
@@ -111,15 +163,15 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
                     >
                       <Pencil size={14} />
                     </button>
-                    <button
-                      type="button"
+                    <HoldToConfirmButton
                       className={`${styles.rowActionBtn} ${styles.rowActionDanger}`}
                       aria-label={`Delete fuel log ${entry.day}`}
                       title="Delete fuel log"
-                      onClick={() => handleDeleteFuelLog(entry)}
+                      durationMs={650}
+                      onConfirm={() => triggerCollapse(entry.id, () => handleDeleteFuelLog(entry))}
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </HoldToConfirmButton>
                   </div>
                 </td>
               </tr>

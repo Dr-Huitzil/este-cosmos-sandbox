@@ -98,6 +98,10 @@
   color: hsl(var(--primary-foreground));
 }
 
+:global(.dark) .bountyCard {
+  box-shadow: 8px 8px 0px 0px hsl(var(--secondary));
+}
+
 .bountyTitle {
   font-style: italic;
   color: hsl(var(--primary-foreground));
@@ -134,10 +138,10 @@
 }
 
 .bountyReclaim {
-  color: hsl(var(--primary-foreground));
-  background-color: hsl(var(--secondary));
+  color: hsl(var(--third-foreground));
+  background-color: hsl(var(--third));
   padding: 0.125rem 0.5rem;
-  border: 2px solid hsl(var(--primary-foreground));
+  border: 2px solid hsl(var(--third-foreground));
 }
 
 .bountyNetRow {

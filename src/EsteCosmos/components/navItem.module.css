@@ -38,6 +38,15 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  transition: transform 0.2s var(--ease-mech);
+}
+
+.navItem:hover .navIcon {
+  transform: translateX(3px) scale(1.08);
+}
+
+.navItemActive .navIcon {
+  transform: scale(1.1);
 }
 
 /* Text label next to the icon */
@@ -64,9 +73,17 @@
   transition: color 0.15s, transform 0.15s;
 }
 
+.mobileNavItem svg {
+  transition: transform 0.2s var(--ease-mech);
+}
+
 .mobileNavItemActive {
   color: hsl(var(--primary-text));
   transform: scale(1.05);
+}
+
+.mobileNavItemActive svg {
+  transform: translateY(-2px);
 }
 
 .mobileNavLabel {

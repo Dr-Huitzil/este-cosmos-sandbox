@@ -240,6 +240,10 @@
   color: hsl(var(--secondary-foreground));
 }
 
+:global(.dark) .diagnosticsCard {
+  box-shadow: 8px 8px 0px 0px hsl(var(--primary));
+}
+
 /* Card title with a thick underline separator */
 .diagnosticsTitle {
   font-size: 1.5rem;

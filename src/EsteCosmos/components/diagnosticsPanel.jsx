@@ -3,6 +3,10 @@ import { Plus, Pencil, Trash2 } from "lucide-react";
 import { LOW_TIRE_PSI } from "../../util/constants";
 import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
+import { NumberOdometer } from "../../ui/numberOdometer";
+import { HoldToConfirmButton } from "../../ui/holdToConfirmButton";
+import { SwipeActionRow } from "../../ui/swipeActionRow";
+import { useDeleteCollapse } from "../../hooks/use-delete-collapse";
 import styles from "../components/diagnosticsPanel.module.css";
 
 /**
@@ -21,7 +25,9 @@ export const HealthIndicator = memo(function HealthIndicator({
           {icon}
           {label}
         </span>
-        <span className={styles.healthPercent}>{value}%</span>
+        <span className={styles.healthPercent}>
+          <NumberOdometer value={`${value}%`} staggerMs={25} />
+        </span>
       </div>
       <div className={styles.healthBarTrack}>
         <div className={styles.healthBarFill} style={{ width: `${value}%` }} />
@@ -41,7 +47,9 @@ export const PressureBadge = memo(function PressureBadge({ label, val }) {
       className={`${styles.pressureBadge} ${isLow ? styles.pressureBadgeLow : ""}`}
     >
       <p className={styles.pressureBadgeLabel}>{label}</p>
-      <p className={styles.pressureBadgeVal}>{val} PSI</p>
+      <p className={styles.pressureBadgeVal}>
+        <NumberOdometer value={`${val} PSI`} staggerMs={25} />
+      </p>
     </div>
   );
 });
@@ -53,6 +61,7 @@ export const PressureBadge = memo(function PressureBadge({ label, val }) {
 export const TireHistory = memo(function TireHistory({ entries }) {
   const { handleOpenTireLog, handleEditTireLog } = useUI();
   const { handleDeleteTireLog } = useFleet();
+  const { isCollapsing, triggerCollapse } = useDeleteCollapse(240);
 
   return (
     <div className={styles.tireList}>
@@ -70,55 +79,92 @@ export const TireHistory = memo(function TireHistory({ entries }) {
           <p className={styles.tireEmptyText}>No Tire Log Archived</p>
         </div>
       ) : (
-        entries.slice(0, 10).map((entry) => (
-          <div key={entry.id} className={styles.tireRow}>
-            <span className={styles.tireDate}>
-              {new Date(entry.date).toLocaleDateString()}
-            </span>
-            <div className={styles.tirePressures}>
-              <span
-                className={entry.frontLeft < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
+        <>
+          <div className={styles.tireMobileList}>
+            {entries.slice(0, 10).map((entry) => (
+              <SwipeActionRow
+                key={entry.id}
+                editLabel="Edit tire scan"
+                deleteLabel="Delete tire scan"
+                isCollapsing={isCollapsing(entry.id)}
+                onEdit={() => handleEditTireLog(entry)}
+                onDelete={() => triggerCollapse(entry.id, () => handleDeleteTireLog(entry))}
               >
-                PF:{entry.frontLeft}
-              </span>
-              <span
-                className={entry.frontRight < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
-              >
-                SF:{entry.frontRight}
-              </span>
-              <span
-                className={entry.rearLeft < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
-              >
-                PA:{entry.rearLeft}
-              </span>
-              <span
-                className={entry.rearRight < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
-              >
-                SA:{entry.rearRight}
-              </span>
-            </div>
-            <div className={styles.rowActions}>
-              <button
-                type="button"
-                className={styles.rowActionBtn}
-                aria-label="Edit tire scan"
-                title="Edit tire scan"
-                onClick={() => handleEditTireLog(entry)}
-              >
-                <Pencil size={14} />
-              </button>
-              <button
-                type="button"
-                className={`${styles.rowActionBtn} ${styles.rowActionDanger}`}
-                aria-label="Delete tire scan"
-                title="Delete tire scan"
-                onClick={() => handleDeleteTireLog(entry)}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
+                <span className={styles.tireDate}>
+                  {new Date(entry.date).toLocaleDateString()}
+                </span>
+                <div className={styles.tireMobilePressures}>
+                  <span className={entry.frontLeft < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}>
+                    PF:{entry.frontLeft}
+                  </span>
+                  <span className={entry.frontRight < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}>
+                    SF:{entry.frontRight}
+                  </span>
+                  <span className={entry.rearLeft < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}>
+                    PA:{entry.rearLeft}
+                  </span>
+                  <span className={entry.rearRight < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}>
+                    SA:{entry.rearRight}
+                  </span>
+                </div>
+              </SwipeActionRow>
+            ))}
           </div>
-        ))
+          <div className={styles.tireDesktopList}>
+            {entries.slice(0, 10).map((entry) => (
+              <div
+                key={entry.id}
+                className={`${styles.tireRow} ${isCollapsing(entry.id) ? styles.rowCollapsing : ""}`}
+              >
+                <span className={styles.tireDate}>
+                  {new Date(entry.date).toLocaleDateString()}
+                </span>
+                <div className={styles.tirePressures}>
+                  <span
+                    className={entry.frontLeft < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
+                  >
+                    PF:{entry.frontLeft}
+                  </span>
+                  <span
+                    className={entry.frontRight < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
+                  >
+                    SF:{entry.frontRight}
+                  </span>
+                  <span
+                    className={entry.rearLeft < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
+                  >
+                    PA:{entry.rearLeft}
+                  </span>
+                  <span
+                    className={entry.rearRight < LOW_TIRE_PSI ? styles.tireLow : styles.tireOk}
+                  >
+                    SA:{entry.rearRight}
+                  </span>
+                </div>
+                <div className={styles.rowActions}>
+                  <button
+                    type="button"
+                    className={styles.rowActionBtn}
+                    aria-label="Edit tire scan"
+                    title="Edit tire scan"
+                    onClick={() => handleEditTireLog(entry)}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <HoldToConfirmButton
+                    className={`${styles.rowActionBtn} ${styles.rowActionDanger}`}
+                    aria-label="Delete tire scan"
+                    title="Delete tire scan"
+                    durationMs={650}
+                    onConfirm={() => triggerCollapse(entry.id, () => handleDeleteTireLog(entry))}
+                  >
+                    <Trash2 size={14} />
+                  </HoldToConfirmButton>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

@@ -210,6 +210,60 @@
   font-family: inherit;
 }
 
+.actionsToggleBar {
+  width: 100%;
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: hsl(var(--muted) / 0.6);
+  color: hsl(var(--muted-foreground));
+  border: none;
+  border-top: 2px solid hsl(var(--foreground));
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.actionsToggleBar:hover,
+.actionsToggleBar:focus-visible {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+.actionsToggleBarOpen {
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--background));
+}
+
+.actionsToggleBarOpen:hover,
+.actionsToggleBarOpen:focus-visible {
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--background));
+}
+
+.actionsChevron {
+  transition: transform 0.22s var(--ease-mech);
+}
+
+.actionsChevronOpen {
+  transform: rotate(180deg);
+}
+
+.actionsDrawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s var(--ease-mech);
+}
+
+.actionsDrawerOpen {
+  grid-template-rows: 1fr;
+}
+
+.actionsDrawerInner {
+  overflow: hidden;
+}
+
 .cardActions {
   display: flex;
   border-top: 2px solid hsl(var(--foreground));
@@ -242,6 +296,31 @@
 }
 
 .cardActionDanger:hover {
-  background-color: hsl(var(--destructive));
-  color: hsl(var(--destructive-foreground));
+  background-color: hsl(var(--destructive) / 0.14);
+  color: hsl(var(--destructive));
+}
+
+.cardCollapsing {
+  animation: card-collapse 0.26s var(--ease-mech) forwards;
+  pointer-events: none;
+}
+
+@keyframes card-collapse {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  45% {
+    opacity: 0.7;
+    transform: scale(0.96, 0.85);
+    box-shadow: 2px 2px 0px hsl(var(--destructive));
+    border-color: hsl(var(--destructive));
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.88, 0.08);
+    max-height: 0;
+    margin: 0;
+    border-width: 0;
+  }
 }

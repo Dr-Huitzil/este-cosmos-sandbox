@@ -38,18 +38,16 @@ export const ReclaimModal = memo(function ReclaimModal() {
           {isEditing ? "EDIT RECLAIM" : "BERRY RECLAIM"}
         </h2>
         <form onSubmit={onSubmit} className={styles.modalForm}>
-          <div className={styles.fieldRow}>
-            <div className={styles.fieldGroup}>
-              <label htmlFor="reclaim-date" className={styles.label}>DATE</label>
-              <input
-                id="reclaim-date"
-                name="date"
-                type="date"
-                defaultValue={editingReclaim?.day || getLocalDateString()}
-                required
-                className={styles.input}
-              />
-            </div>
+          <div className={styles.fieldGroup}>
+            <label htmlFor="reclaim-date" className={styles.label}>DATE</label>
+            <input
+              id="reclaim-date"
+              name="date"
+              type="date"
+              defaultValue={editingReclaim?.day || getLocalDateString()}
+              required
+              className={styles.input}
+            />
           </div>
           <div className={styles.fieldGroup}>
             <label htmlFor="reclaim-amount" className={styles.label}>RECLAIM AMOUNT ($)</label>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Rocket,
   Zap,
@@ -67,6 +67,22 @@ export default function FuelTrackerWindow() {
   const [isOnline, setIsOnline] = useState(
     () => (typeof navigator !== "undefined" ? navigator.onLine : true),
   );
+  const [scrolledView, setScrolledView] = useState(null);
+  const isScrolled = scrolledView === currentView;
+  const viewContainerRef = useRef(null);
+  const desktopMenuRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const [isMenuRendered, setIsMenuRendered] = useState(false);
+
+  // Keep menu mounted briefly during close animation, fully unmounted at rest
+  useEffect(() => {
+    if (isMobileFabOpen) {
+      const frame = requestAnimationFrame(() => setIsMenuRendered(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const timer = window.setTimeout(() => setIsMenuRendered(false), 240);
+    return () => window.clearTimeout(timer);
+  }, [isMobileFabOpen]);
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -78,6 +94,30 @@ export default function FuelTrackerWindow() {
       window.removeEventListener("offline", goOffline);
     };
   }, []);
+
+  // Close quick action menu on Escape or click outside
+  useEffect(() => {
+    if (!isMobileFabOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") handleToggleFab();
+    };
+    const onPointerDown = (e) => {
+      const inDesktop = desktopMenuRef.current?.contains(e.target);
+      const inMobile = mobileMenuRef.current?.contains(e.target);
+      if (!inDesktop && !inMobile) handleToggleFab();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [isMobileFabOpen, handleToggleFab]);
+
+  const handleViewScroll = (e) => {
+    const next = e.currentTarget.scrollTop > 24 ? currentView : null;
+    setScrolledView((prev) => (prev === next ? prev : next));
+  };
 
   // ── Loading / auth guards ────────────────────────────────────────
   if (isUserLoading) {
@@ -167,69 +207,61 @@ export default function FuelTrackerWindow() {
 
       {/* ── Main content ──────────────────────────────────────── */}
       <main className={styles.mainContent}>
-        <header className={styles.topBar}>
+        <header className={`${styles.topBar} ${isScrolled ? styles.topBarScrolled : ""}`}>
           <div className={styles.topBarMobileBrand}>
             <h1 className={styles.mobileBrandTitle}>ESTE COSMOS</h1>
           </div>
           <div className={styles.topBarActions}>
             <button
-              className={`${styles.retroBtn} ${styles.iconBtn}`}
+              className={`${styles.retroBtn} ${styles.iconBtn} ${styles.themeBtn}`}
               onClick={toggleTheme}
               aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
               title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
-              {isDarkMode ? (
-                <Sun size={24} className={styles.sunIcon} />
-              ) : (
-                <Moon size={24} className={styles.moonIcon} />
-              )}
+              <span
+                key={isDarkMode ? "sun" : "moon"}
+                className={styles.themeIconAnim}
+              >
+                {isDarkMode ? (
+                  <Sun size={24} className={styles.sunIcon} />
+                ) : (
+                  <Moon size={24} className={styles.moonIcon} />
+                )}
+              </span>
             </button>
-            <div className={styles.desktopQuickActions}>
+            <div ref={desktopMenuRef} className={styles.desktopQuickActions}>
               <button
-                className={`${styles.retroBtn} ${styles.iconBtn}`}
+                className={`${styles.retroBtn} ${styles.iconBtn} ${isMobileFabOpen ? styles.quickToggleActive : ""}`}
                 onClick={handleToggleFab}
                 aria-label="Quick action menu"
                 aria-expanded={isMobileFabOpen}
                 title="Quick Action Menu"
               >
-                <Plus size={24} />
+                <Plus
+                  size={24}
+                  className={`${styles.plusIcon} ${isMobileFabOpen ? styles.plusIconOpen : ""}`}
+                />
               </button>
-              {isMobileFabOpen && (
-                <div className={`${styles.fabMenu} ${styles.desktopMenu}`}>
-                  <button className={styles.fabMenuItem} onClick={fabOpenFuel}>
-                    {" "}
+              {isMenuRendered && (
+                <div
+                  className={`${styles.fabMenu} ${styles.desktopMenu} ${isMobileFabOpen ? styles.fabMenuOpen : styles.fabMenuClosed}`}
+                  aria-hidden={!isMobileFabOpen}
+                  inert={!isMobileFabOpen}
+                >
+                  <button className={styles.fabMenuItem} style={{ "--i": 0 }} onClick={fabOpenFuel}>
                     <Zap size={16} /> LOG FUEL
                   </button>
-                  <button
-                    className={styles.fabMenuItem}
-                    onClick={fabOpenService}
-                  >
-                    {" "}
+                  <button className={styles.fabMenuItem} style={{ "--i": 1 }} onClick={fabOpenService}>
                     <Wrench size={16} /> LOG SERVICE
                   </button>
-                  <button
-                    className={styles.fabMenuItem}
-                    onClick={fabOpenTire}
-                  >
-                    {" "}
+                  <button className={styles.fabMenuItem} style={{ "--i": 2 }} onClick={fabOpenTire}>
                     <Gauge size={16} /> LOG TIRES
                   </button>
-                  <button
-                    className={styles.fabMenuItem}
-                    onClick={fabOpenVehicle}
-                  >
-                    {" "}
+                  <button className={styles.fabMenuItem} style={{ "--i": 3 }} onClick={fabOpenVehicle}>
                     <Rocket size={16} /> ENLIST VEHICLE
                   </button>
-                  <button
-                    className={styles.fabMenuItem}
-                    onClick={fabOpenReclaim}
-                  >
-                    {" "}
-                    <span className={styles.fabEmoji}>
-                      💰
-                    </span>{" "}
-                    LOG RECLAIM
+                  <button className={styles.fabMenuItem} style={{ "--i": 4 }} onClick={fabOpenReclaim}>
+                    <span className={styles.fabEmoji}>💰</span> LOG RECLAIM
                   </button>
                 </div>
               )}
@@ -238,12 +270,16 @@ export default function FuelTrackerWindow() {
               className={`${styles.retroBtn} ${styles.refuelBtn}`}
               onClick={handleOpenFuelLog}
             >
-              <Zap size={16} /> REFUEL
+              <Zap size={16} className={styles.refuelZapIcon} /> REFUEL
             </button>
           </div>
         </header>
 
-        <div className={styles.viewContainer}>
+        <div
+          ref={viewContainerRef}
+          className={styles.viewContainer}
+          onScroll={handleViewScroll}
+        >
           {currentView === "dashboard" && <DashboardView />}
           {currentView === "logs" && <LogsView />}
           {currentView === "analytics" && <AnalyticsView />}
@@ -265,39 +301,38 @@ export default function FuelTrackerWindow() {
             onClick={navToLogs}
           />
 
-          <div className={styles.fabWrap}>
+          <div ref={mobileMenuRef} className={styles.fabWrap}>
             <button
-              className={styles.fab}
+              className={`${styles.fab} ${isMobileFabOpen ? styles.fabOpen : ""}`}
               onClick={handleToggleFab}
               aria-label="Quick action menu"
               aria-expanded={isMobileFabOpen}
             >
-              <Plus size={36} />
+              <Plus
+                size={36}
+                className={`${styles.plusIcon} ${isMobileFabOpen ? styles.plusIconOpen : ""}`}
+              />
             </button>
-            {isMobileFabOpen && (
-              <div className={styles.fabMenu}>
-                <button className={styles.fabMenuItem} onClick={fabOpenFuel}>
-                  {" "}
+            {isMenuRendered && (
+              <div
+                className={`${styles.fabMenu} ${isMobileFabOpen ? styles.fabMenuOpen : styles.fabMenuClosed}`}
+                aria-hidden={!isMobileFabOpen}
+                inert={!isMobileFabOpen}
+              >
+                <button className={styles.fabMenuItem} style={{ "--i": 4 }} onClick={fabOpenFuel}>
                   <Zap size={16} /> LOG FUEL
                 </button>
-                <button className={styles.fabMenuItem} onClick={fabOpenService}>
-                  {" "}
+                <button className={styles.fabMenuItem} style={{ "--i": 3 }} onClick={fabOpenService}>
                   <Wrench size={16} /> LOG SERVICE
                 </button>
-                <button className={styles.fabMenuItem} onClick={fabOpenTire}>
-                  {" "}
+                <button className={styles.fabMenuItem} style={{ "--i": 2 }} onClick={fabOpenTire}>
                   <Gauge size={16} /> LOG TIRES
                 </button>
-                <button className={styles.fabMenuItem} onClick={fabOpenVehicle}>
-                  {" "}
+                <button className={styles.fabMenuItem} style={{ "--i": 1 }} onClick={fabOpenVehicle}>
                   <Rocket size={16} /> ENLIST VEHICLE
                 </button>
-                <button className={styles.fabMenuItem} onClick={fabOpenReclaim}>
-                  {" "}
-                  <span className={styles.fabEmoji}>
-                    💰
-                  </span>{" "}
-                  LOG RECLAIM
+                <button className={styles.fabMenuItem} style={{ "--i": 0 }} onClick={fabOpenReclaim}>
+                  <span className={styles.fabEmoji}>💰</span> LOG RECLAIM
                 </button>
               </div>
             )}

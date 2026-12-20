@@ -1,0 +1,38 @@
+.odometer {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.digitSlot {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.digitReel {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 0.55s var(--ease-mech);
+}
+
+.digitCell {
+  display: block;
+  height: 1em;
+  line-height: 1;
+  text-align: center;
+}
+
+.staticChar {
+  display: inline-block;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digitReel {
+    transition: none;
+  }
+}

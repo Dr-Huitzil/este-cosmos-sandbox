@@ -1,0 +1,137 @@
+.swipeRow {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid hsl(var(--foreground));
+  background-color: hsl(var(--muted));
+  box-shadow: 4px 4px 0px hsl(var(--shadow));
+  transition: transform 0.24s var(--ease-mech), opacity 0.2s ease, max-height 0.24s var(--ease-mech);
+}
+
+.swipeRowCollapsing {
+  pointer-events: none;
+  border-color: hsl(var(--destructive));
+  animation: swipe-row-collapse 0.24s var(--ease-mech) forwards;
+}
+
+.actionsRail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8rem;
+  display: flex;
+  align-items: stretch;
+  z-index: 1;
+}
+
+.railBtn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: none;
+  border-left: 3px solid hsl(var(--foreground));
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.5625rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0 0.25rem;
+}
+
+.editBtn {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+}
+
+.editBtn:active {
+  filter: brightness(0.92);
+}
+
+.deleteBtn {
+  background-color: hsl(var(--card));
+  color: hsl(var(--destructive));
+}
+
+.surface {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  touch-action: pan-y;
+  transition: transform 0.22s var(--ease-mech);
+  will-change: transform;
+}
+
+.surfaceDragging {
+  transition: none;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.revealToggle {
+  flex-shrink: 0;
+  width: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-left: 2px dashed hsl(var(--border) / 0.35);
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  padding: 0;
+}
+
+.revealToggle:hover,
+.revealToggle:focus-visible {
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--muted) / 0.6);
+}
+
+.revealIcon {
+  transition: transform 0.2s var(--ease-mech);
+}
+
+.revealIconOpen {
+  transform: rotate(180deg);
+}
+
+@keyframes swipe-row-collapse {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scaleY(1);
+    max-height: 6rem;
+  }
+  50% {
+    opacity: 0.5;
+    transform: translateX(-18px) scaleY(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-40px) scaleY(0);
+    max-height: 0;
+    border-width: 0;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface,
+  .revealIcon {
+    transition: none;
+  }
+}

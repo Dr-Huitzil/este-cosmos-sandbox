@@ -4,6 +4,9 @@ import { format } from "date-fns";
 import { formatCurrency, parseLocalDate } from "../../util/fuel-utils";
 import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
+import { HoldToConfirmButton } from "../../ui/holdToConfirmButton";
+import { SwipeActionRow } from "../../ui/swipeActionRow";
+import { useDeleteCollapse } from "../../hooks/use-delete-collapse";
 import styles from "./serviceLogTable.module.css";
 
 /**
@@ -14,6 +17,7 @@ import styles from "./serviceLogTable.module.css";
 export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
   const { handleEditServiceLog } = useUI();
   const { handleDeleteServiceLog } = useFleet();
+  const { isCollapsing, triggerCollapse } = useDeleteCollapse(240);
 
   const sortedEntries = useMemo(
     () =>
@@ -40,6 +44,41 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
 
   return (
     <div className={styles.tableWrapper}>
+      <div className={styles.mobileList}>
+        {sortedEntries.map((entry) => (
+          <SwipeActionRow
+            key={entry.id}
+            editLabel={`Edit service ${entry.serviceType} on ${entry.date}`}
+            deleteLabel={`Delete service ${entry.serviceType} on ${entry.date}`}
+            isCollapsing={isCollapsing(entry.id)}
+            onEdit={() => handleEditServiceLog(entry)}
+            onDelete={() => triggerCollapse(entry.id, () => handleDeleteServiceLog(entry))}
+          >
+            <div className={styles.mobileLeft}>
+              <span className={styles.mobileTitleRow}>
+                <span className={styles.mobilePrimary}>{entry.serviceType}</span>
+                {entry.reimbursable && (
+                  <span
+                    className={styles.reimbursableBadge}
+                    title={`Reimbursable: ${formatCurrency(entry.reimbursementAmount || 0)}`}
+                  >
+                    <CheckCircle2 size={10} />
+                  </span>
+                )}
+              </span>
+              <span className={styles.mobileSub}>
+                {format(parseLocalDate(entry.date), "MMM dd, yy")}
+              </span>
+            </div>
+            <div className={styles.mobileRight}>
+              <span className={styles.totalCost}>{formatCurrency(entry.totalCost)}</span>
+              <span className={styles.mobileStats}>
+                {entry.odometerReading.toLocaleString()} mi
+              </span>
+            </div>
+          </SwipeActionRow>
+        ))}
+      </div>
       <table className={styles.table}>
         <thead>
           <tr className={styles.headerRow}>
@@ -52,7 +91,10 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
         </thead>
         <tbody>
           {sortedEntries.map((entry) => (
-            <tr key={entry.id} className={styles.row}>
+            <tr
+              key={entry.id}
+              className={`${styles.row} ${isCollapsing(entry.id) ? styles.rowCollapsing : ""}`}
+            >
               <td className={styles.td} data-label="SERVICE">
                 <div className={styles.cellStack}>
                   <div className={styles.serviceTypeRow}>
@@ -102,15 +144,15 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [] }) {
                   >
                     <Pencil size={14} />
                   </button>
-                  <button
-                    type="button"
+                  <HoldToConfirmButton
                     className={`${styles.rowActionBtn} ${styles.rowActionDanger}`}
                     aria-label={`Delete service ${entry.serviceType} on ${entry.date}`}
                     title="Delete service record"
-                    onClick={() => handleDeleteServiceLog(entry)}
+                    durationMs={650}
+                    onConfirm={() => triggerCollapse(entry.id, () => handleDeleteServiceLog(entry))}
                   >
                     <Trash2 size={14} />
-                  </button>
+                  </HoldToConfirmButton>
                 </div>
               </td>
             </tr>

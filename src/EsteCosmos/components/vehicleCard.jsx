@@ -1,8 +1,11 @@
-import { memo, useMemo } from "react";
-import { Gauge, Zap, Pencil, Trash2 } from "lucide-react";
+import { memo, useMemo, useState } from "react";
+import { Gauge, Zap, Pencil, Trash2, ChevronDown } from "lucide-react";
 import { calculateAverageMPG, sortFuelEntries } from "../../util/fuel-utils";
 import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
+import { NumberOdometer } from "../../ui/numberOdometer";
+import { HoldToConfirmButton } from "../../ui/holdToConfirmButton";
+import { useDeleteCollapse } from "../../hooks/use-delete-collapse";
 import styles from "./vehicleCard.module.css";
 import starsImg from "../../assets/images/stars.jpg";
 
@@ -19,6 +22,9 @@ export const VehicleCard = memo(function VehicleCard({
 }) {
   const { handleEditVehicle } = useUI();
   const { handleDeleteVehicle } = useFleet();
+  const { isCollapsing, triggerCollapse } = useDeleteCollapse(260);
+  const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const actionsId = `vehicle-actions-${vehicle.id}`;
 
   const latestEntry = useMemo(() => {
     if (!isActive || entries.length === 0) return null;
@@ -31,7 +37,11 @@ export const VehicleCard = memo(function VehicleCard({
   }, [entries, isActive]);
 
   return (
-    <div className={`${styles.card} ${isActive ? styles.cardActive : ""}`}>
+    <div
+      className={`${styles.card} ${isActive ? styles.cardActive : ""} ${
+        isCollapsing(vehicle.id) ? styles.cardCollapsing : ""
+      }`}
+    >
       <button
         type="button"
         className={styles.selectArea}
@@ -61,7 +71,11 @@ export const VehicleCard = memo(function VehicleCard({
               <Gauge size={12} /> ODOMETER
             </p>
             <p className={styles.statValue}>
-              {latestEntry ? latestEntry.odometer.toLocaleString() : "---"}
+              {latestEntry ? (
+                <NumberOdometer value={latestEntry.odometer.toLocaleString()} />
+              ) : (
+                "---"
+              )}
             </p>
           </div>
           <div className={`${styles.statItem} ${styles.statRight}`}>
@@ -69,31 +83,64 @@ export const VehicleCard = memo(function VehicleCard({
               <Zap size={12} /> EFFICIENCY
             </p>
             <p className={`${styles.statValue} ${styles.statValuePrimary}`}>
-              {avgMileage !== null ? `${avgMileage} mpg` : "—"}
+              {avgMileage !== null ? (
+                <NumberOdometer value={`${avgMileage} mpg`} />
+              ) : (
+                "—"
+              )}
             </p>
           </div>
         </div>
       </button>
 
-      <div className={styles.cardActions}>
-        <button
-          type="button"
-          className={styles.cardActionBtn}
-          aria-label={`Edit ${vehicle.name}`}
-          title={`Edit ${vehicle.name}`}
-          onClick={() => handleEditVehicle(vehicle)}
-        >
-          <Pencil size={14} /> EDIT
-        </button>
-        <button
-          type="button"
-          className={`${styles.cardActionBtn} ${styles.cardActionDanger}`}
-          aria-label={`Delete ${vehicle.name}`}
-          title={`Delete ${vehicle.name}`}
-          onClick={() => handleDeleteVehicle(vehicle)}
-        >
-          <Trash2 size={14} /> DELETE
-        </button>
+      <button
+        type="button"
+        className={`${styles.actionsToggleBar} ${isActionsOpen ? styles.actionsToggleBarOpen : ""}`}
+        aria-expanded={isActionsOpen}
+        aria-controls={actionsId}
+        aria-label={isActionsOpen ? `Hide actions for ${vehicle.name}` : `Show actions for ${vehicle.name}`}
+        onClick={() => setIsActionsOpen((prev) => !prev)}
+      >
+        <ChevronDown
+          size={14}
+          className={`${styles.actionsChevron} ${isActionsOpen ? styles.actionsChevronOpen : ""}`}
+        />
+      </button>
+
+      <div
+        id={actionsId}
+        className={`${styles.actionsDrawer} ${isActionsOpen ? styles.actionsDrawerOpen : ""}`}
+        aria-hidden={!isActionsOpen}
+        inert={!isActionsOpen}
+      >
+        <div className={styles.actionsDrawerInner}>
+          <div className={styles.cardActions}>
+            <button
+              type="button"
+              className={styles.cardActionBtn}
+              aria-label={`Edit ${vehicle.name}`}
+              title={`Edit ${vehicle.name}`}
+              onClick={() => {
+                setIsActionsOpen(false);
+                handleEditVehicle(vehicle);
+              }}
+            >
+              <Pencil size={14} /> EDIT
+            </button>
+            <HoldToConfirmButton
+              className={`${styles.cardActionBtn} ${styles.cardActionDanger}`}
+              aria-label={`Delete ${vehicle.name}`}
+              title={`Delete ${vehicle.name}`}
+              durationMs={750}
+              onConfirm={() => {
+                setIsActionsOpen(false);
+                triggerCollapse(vehicle.id, () => handleDeleteVehicle(vehicle));
+              }}
+            >
+              <Trash2 size={14} /> HOLD DELETE
+            </HoldToConfirmButton>
+          </div>
+        </div>
       </div>
     </div>
   );

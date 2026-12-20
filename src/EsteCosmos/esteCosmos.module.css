@@ -6,11 +6,9 @@
   display: flex;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
-  /* Scanline texture */
-  background-image:
-    linear-gradient(to bottom, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.04) 50%),
-    url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000000' fill-opacity='0.04'%3E%3Ccircle cx='3' cy='3' r='1'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 4px, 20px 20px;
+  /* Driven by global [data-texture] tokens */
+  background-image: var(--bg-texture);
+  background-size: var(--bg-texture-size);
   overflow: hidden;
   font-family: var(--font-body);
 }
@@ -86,6 +84,11 @@
 
 .brandRocketIcon {
   color: hsl(var(--primary-foreground));
+  transition: transform 0.22s var(--ease-mech);
+}
+
+.sidebarBrand:hover .brandRocketIcon {
+  transform: translate(2px, -3px) rotate(8deg);
 }
 
 .brandText {
@@ -206,7 +209,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background-color: hsl(var(--background) / 0.5);
+  background-color: transparent;
   position: relative;
   overflow: hidden;
 }
@@ -222,9 +225,31 @@
   justify-content: space-between;
   padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) 0.5rem max(1rem, env(safe-area-inset-left, 0px));
   border-bottom: 8px solid hsl(var(--foreground));
-  background-color: hsl(var(--background) / 0.9);
+  background-color: hsl(var(--background) / 0.92);
   backdrop-filter: blur(12px);
   flex-shrink: 0;
+  transition: min-height 0.22s var(--ease-mech), border-bottom-width 0.22s var(--ease-mech), box-shadow 0.22s var(--ease-mech), padding 0.22s var(--ease-mech);
+}
+
+.topBarScrolled {
+  min-height: 3.75rem;
+  border-bottom-width: 4px;
+  box-shadow: 0 6px 0 hsl(var(--shadow) / 0.16);
+}
+
+.topBarScrolled .iconBtn {
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: 2.5rem;
+}
+
+.topBarScrolled .refuelBtn {
+  height: 2.5rem;
+  padding: 0 1rem;
+}
+
+.topBarScrolled .mobileBrandTitle {
+  font-size: 1.25rem;
 }
 
 .topBarMobileBrand {
@@ -245,6 +270,7 @@
   letter-spacing: -0.05em;
   font-style: italic;
   color: hsl(var(--foreground));
+  transition: font-size 0.22s var(--ease-mech);
 }
 
 .topBarActions {
@@ -262,6 +288,36 @@
 
 .moonIcon {
   color: hsl(var(--icon-moon));
+}
+
+.themeIconAnim {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: icon-pop-spin 0.34s var(--ease-mech);
+}
+
+.plusIcon {
+  transition: transform 0.24s var(--ease-mech);
+}
+
+.plusIconOpen {
+  transform: rotate(45deg);
+}
+
+.quickToggleActive {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  box-shadow: none !important;
+  transform: translate(2px, 2px) !important;
+}
+
+.refuelZapIcon {
+  transition: transform 0.18s var(--ease-snap);
+}
+
+.refuelBtn:hover .refuelZapIcon {
+  transform: scale(1.2) rotate(-8deg);
 }
 
 .fabEmoji {
@@ -282,13 +338,21 @@
 }
 
 
-.desktopMenu {
-  top: calc(100% + 1rem) !important;
-  bottom: auto !important;
+.fabMenu.desktopMenu {
+  top: calc(100% + 0.75rem);
+  bottom: auto;
   right: 0;
-  left: auto !important;
-  transform: none !important;
+  left: auto;
+  transform-origin: top right;
   z-index: 100;
+}
+
+.fabMenu.desktopMenu.fabMenuClosed {
+  transform: scale(0.18) translate(16px, -16px);
+}
+
+.fabMenu.desktopMenu.fabMenuOpen {
+  transform: scale(1) translate(0, 0);
 }
 
 
@@ -428,18 +492,24 @@
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
-  transition: transform 0.15s;
+  transition: transform 0.2s var(--ease-mech), background-color 0.2s ease, box-shadow 0.2s var(--ease-mech);
 }
 
 .fab:hover {
-  transform: scale(1.05);
+  transform: scale(1.06);
+}
+
+.fabOpen {
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--background));
+  box-shadow: 0 0 0 4px hsl(var(--primary));
+  transform: scale(0.95);
 }
 
 .fabMenu {
   position: absolute;
   bottom: calc(100% + 1.25rem);
   left: 50%;
-  transform: translateX(-50%);
   background-color: hsl(var(--card));
   border: 4px solid hsl(var(--foreground));
   box-shadow: 8px 8px 0px hsl(var(--shadow));
@@ -449,6 +519,28 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  transform-origin: bottom center;
+  transition: transform 0.24s var(--ease-mech), opacity 0.16s ease, box-shadow 0.24s var(--ease-mech);
+}
+
+.fabMenuClosed {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%) scale(0.18) translateY(20px);
+  pointer-events: none;
+  box-shadow: 0 0 0 hsl(var(--shadow));
+}
+
+.fabMenuOpen {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) scale(1) translateY(0);
+  pointer-events: auto;
+  animation: fab-menu-grow 0.22s var(--ease-mech) both;
+}
+
+.fabMenu.desktopMenu.fabMenuOpen {
+  animation: fab-menu-grow-desktop 0.22s var(--ease-mech) both;
 }
 
 .fabMenuItem {
@@ -465,7 +557,18 @@
   color: hsl(var(--foreground));
   width: 100%;
   text-align: left;
-  transition: background-color 0.1s;
+  transition: background-color 0.1s, color 0.1s, transform 0.22s var(--ease-mech), opacity 0.18s ease;
+}
+
+.fabMenuClosed .fabMenuItem {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.fabMenuOpen .fabMenuItem {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: calc(var(--i, 0) * 32ms);
 }
 
 .fabMenuItem:hover,
@@ -474,7 +577,7 @@
   color: hsl(var(--primary-foreground));
 }
 
-/* ─── Modal Overlay (bottom sheet on mobile, centered on tablet+) ─────────── */
+/* ─── Modal Overlay (centered on all viewports) ───────────────────────────── */
 
 .modalOverlay {
   position: fixed;
@@ -482,32 +585,24 @@
   background-color: rgba(0, 0, 0, 0.7);
   z-index: 50;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 0;
+  padding: 1rem;
 }
 
 .modalContent {
   width: 100%;
-  max-width: 100%;
-  padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  max-width: 28rem;
+  padding: 1.5rem 1.25rem;
   background-color: hsl(var(--card));
-  max-height: 92dvh;
+  max-height: 90dvh;
   overflow-y: auto;
-  border-bottom: none;
+  border-bottom: 4px solid hsl(var(--foreground));
 }
 
 @media (min-width: 640px) {
-  .modalOverlay {
-    align-items: center;
-    padding: 1rem;
-  }
-
   .modalContent {
-    max-width: 28rem;
     padding: 2rem;
-    max-height: 90dvh;
-    border-bottom: 4px solid hsl(var(--foreground));
   }
 }
 
@@ -759,5 +854,38 @@
 
   50% {
     opacity: 0.5;
+  }
+}
+
+@keyframes icon-pop-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes fab-menu-grow {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.2) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1) translateY(0);
+  }
+}
+
+@keyframes fab-menu-grow-desktop {
+  from {
+    opacity: 0;
+    transform: scale(0.2) translate(16px, -16px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate(0, 0);
   }
 }

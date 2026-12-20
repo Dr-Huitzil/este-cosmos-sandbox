@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { DATE_RANGES } from "../../util/constants";
 import { formatCurrency } from "../../util/fuel-utils";
+import { NumberOdometer } from "../../ui/numberOdometer";
 import sharedStyles from "../esteCosmos.module.css";
 import ownStyles from "./analyticsView.module.css";
 const styles = { ...sharedStyles, ...ownStyles };
@@ -133,9 +134,11 @@ export const AnalyticsView = memo(function AnalyticsView() {
                         <Cell
                           key={i}
                           fill={
-                            i % 2 === 0
+                            i % 3 === 0
                               ? "hsl(var(--primary))"
-                              : "hsl(var(--secondary))"
+                              : i % 3 === 1
+                                ? "hsl(var(--secondary))"
+                                : "hsl(var(--third))"
                           }
                         />
                       ))}
@@ -178,7 +181,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
                   GROSS FUEL EXPENDITURE
                 </span>
                 <span className={styles.bountyAmount}>
-                  {formatCurrency(reimbursementStats.total)}
+                  <NumberOdometer value={formatCurrency(reimbursementStats.total)} />
                 </span>
               </div>
               <div className={styles.bountyRow}>
@@ -186,13 +189,13 @@ export const AnalyticsView = memo(function AnalyticsView() {
                 <span
                   className={`${styles.bountyAmount} ${styles.bountyReclaim}`}
                 >
-                  +{formatCurrency(reimbursementStats.reimbursed)}
+                  <NumberOdometer value={`+${formatCurrency(reimbursementStats.reimbursed)}`} />
                 </span>
               </div>
               <div className={`${styles.bountyRow} ${styles.bountyNetRow}`}>
                 <span className={styles.bountyNetLabel}>NET VOID LOSS</span>
                 <span className={styles.bountyNet}>
-                  {formatCurrency(reimbursementStats.net)}
+                  <NumberOdometer value={formatCurrency(reimbursementStats.net)} />
                 </span>
               </div>
             </div>

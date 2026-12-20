@@ -4,6 +4,9 @@ import { format } from "date-fns";
 import { formatCurrency, parseLocalDate } from "../../util/fuel-utils";
 import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
+import { HoldToConfirmButton } from "../../ui/holdToConfirmButton";
+import { SwipeActionRow } from "../../ui/swipeActionRow";
+import { useDeleteCollapse } from "../../hooks/use-delete-collapse";
 // We safely reuse the fuelLogTable CSS for consistent UI between the two tables
 import styles from "./fuelLogTable.module.css";
 
@@ -15,6 +18,7 @@ import styles from "./fuelLogTable.module.css";
 export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
   const { handleEditReclaim } = useUI();
   const { handleDeleteReclaim } = useFleet();
+  const { isCollapsing, triggerCollapse } = useDeleteCollapse(240);
   const [pageSize, setPageSize] = useState("5");
 
   const sortedEntries = useMemo(
@@ -61,6 +65,32 @@ export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
           </select>
         </label>
       </div>
+      <div className={styles.mobileList}>
+        {displayedEntries.map((entry) => (
+          <SwipeActionRow
+            key={entry.id}
+            editLabel={`Edit reclaim ${entry.day}`}
+            deleteLabel={`Delete reclaim ${entry.day}`}
+            isCollapsing={isCollapsing(entry.id)}
+            onEdit={() => handleEditReclaim(entry)}
+            onDelete={() => triggerCollapse(entry.id, () => handleDeleteReclaim(entry))}
+          >
+            <div className={styles.mobileLeft}>
+              <span className={styles.mobilePrimary}>
+                {format(parseLocalDate(entry.day), "MMM dd, yy")}
+              </span>
+              <span className={styles.mobileSub}>
+                {entry.description || "NO MEMO"}
+              </span>
+            </div>
+            <div className={styles.mobileRight}>
+              <span className={`${styles.tdMono} ${styles.reclaimAmount}`}>
+                +{formatCurrency(entry.amount)}
+              </span>
+            </div>
+          </SwipeActionRow>
+        ))}
+      </div>
       <table className={styles.table}>
         <thead>
           <tr className={styles.headerRow}>
@@ -72,7 +102,10 @@ export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
         </thead>
         <tbody>
           {displayedEntries.map((entry) => (
-            <tr key={entry.id} className={styles.row}>
+            <tr
+              key={entry.id}
+              className={`${styles.row} ${isCollapsing(entry.id) ? styles.rowCollapsing : ""}`}
+            >
               <td className={styles.td} data-label="DATE">
                 <span className={styles.cellPrimary}>
                   {format(parseLocalDate(entry.day), "MMM dd, yyyy")}
@@ -100,15 +133,15 @@ export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
                   >
                     <Pencil size={14} />
                   </button>
-                  <button
-                    type="button"
+                  <HoldToConfirmButton
                     className={`${styles.rowActionBtn} ${styles.rowActionDanger}`}
                     aria-label={`Delete reclaim ${entry.day}`}
                     title="Delete reclaim"
-                    onClick={() => handleDeleteReclaim(entry)}
+                    durationMs={650}
+                    onConfirm={() => triggerCollapse(entry.id, () => handleDeleteReclaim(entry))}
                   >
                     <Trash2 size={14} />
-                  </button>
+                  </HoldToConfirmButton>
                 </div>
               </td>
             </tr>

@@ -1,0 +1,58 @@
+.holdBtn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  background-color: hsl(var(--destructive));
+  transform: scaleX(0);
+  transform-origin: left center;
+  z-index: -1;
+  pointer-events: none;
+  transition: transform 0.14s ease-out;
+}
+
+.holdBtn[data-holding="true"] {
+  color: hsl(var(--destructive-foreground)) !important;
+  border-color: hsl(var(--destructive)) !important;
+}
+
+.holdBtn[data-holding="true"] .progressFill {
+  transform: scaleX(1);
+  transition: transform var(--hold-duration, 700ms) linear;
+}
+
+.holdBtn[data-holding="true"] .content {
+  animation: hold-pulse 0.2s linear infinite alternate;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  pointer-events: none;
+}
+
+@keyframes hold-pulse {
+  from {
+    transform: translateX(-0.5px);
+  }
+  to {
+    transform: translateX(0.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holdBtn[data-holding="true"] .content {
+    animation: none;
+  }
+}

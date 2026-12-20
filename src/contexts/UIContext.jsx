@@ -1,8 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import { useAuth } from "@/firebase";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { signOut, updateProfile } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
+import {
+  DEFAULT_PALETTE,
+  DEFAULT_TEXTURE,
+  isValidPalette,
+  isValidTexture,
+} from "../util/themes";
 
 const UIContext = createContext(null);
 
@@ -20,6 +27,16 @@ export function UIProvider({ children }) {
     if (savedTheme === "light") return false;
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
+  const [palette, setPaletteState] = useState(() => {
+    if (typeof window === "undefined") return DEFAULT_PALETTE;
+    const saved = localStorage.getItem("palette");
+    return isValidPalette(saved) ? saved : DEFAULT_PALETTE;
+  });
+  const [texture, setTextureState] = useState(() => {
+    if (typeof window === "undefined") return DEFAULT_TEXTURE;
+    const saved = localStorage.getItem("texture");
+    return isValidTexture(saved) ? saved : DEFAULT_TEXTURE;
+  });
 
   const [isNewVehicleOpen, setIsNewVehicleOpen] = useState(false);
   const [isNewFuelLogOpen, setIsNewFuelLogOpen] = useState(false);
@@ -36,10 +53,18 @@ export function UIProvider({ children }) {
 
   const [isUpdating, setIsUpdating] = useState(false);
 
-  // Keep document class synchronized with theme state
+  // Keep document class & data attributes synchronized with theme state
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDarkMode);
   }, [isDarkMode]);
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette;
+  }, [palette]);
+
+  useEffect(() => {
+    document.documentElement.dataset.texture = texture;
+  }, [texture]);
 
   // Global Firestore error listener
   useEffect(() => {
@@ -55,12 +80,86 @@ export function UIProvider({ children }) {
     return () => errorEmitter.off("permission-error", handlePermissionError);
   }, [toast]);
 
-  const toggleTheme = useCallback(() => {
-    setIsDarkMode((prev) => {
-      const next = !prev;
-      localStorage.setItem("theme", next ? "dark" : "light");
-      return next;
-    });
+  const runThemeWipe = useCallback((originEvent, applyChange) => {
+    const target = originEvent?.currentTarget;
+    if (target && typeof target.getBoundingClientRect === "function") {
+      const rect = target.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      document.documentElement.style.setProperty("--theme-wipe-x", `${x}px`);
+      document.documentElement.style.setProperty("--theme-wipe-y", `${y}px`);
+      document.documentElement.style.setProperty("--theme-wipe-r", `${radius}px`);
+    } else if (
+      typeof originEvent?.clientX === "number" &&
+      typeof originEvent?.clientY === "number"
+    ) {
+      const x = originEvent.clientX;
+      const y = originEvent.clientY;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      document.documentElement.style.setProperty("--theme-wipe-x", `${x}px`);
+      document.documentElement.style.setProperty("--theme-wipe-y", `${y}px`);
+      document.documentElement.style.setProperty("--theme-wipe-r", `${radius}px`);
+    }
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (
+      !prefersReduced &&
+      typeof document !== "undefined" &&
+      typeof document.startViewTransition === "function"
+    ) {
+      document.startViewTransition(() => {
+        flushSync(applyChange);
+      });
+      return;
+    }
+
+    document.documentElement.classList.add("theme-transitioning");
+    applyChange();
+    window.setTimeout(() => {
+      document.documentElement.classList.remove("theme-transitioning");
+    }, 280);
+  }, []);
+
+  const toggleTheme = useCallback(
+    (originEvent) => {
+      runThemeWipe(originEvent, () => {
+        const next = !document.documentElement.classList.contains("dark");
+        document.documentElement.classList.toggle("dark", next);
+        localStorage.setItem("theme", next ? "dark" : "light");
+        setIsDarkMode(next);
+      });
+    },
+    [runThemeWipe],
+  );
+
+  const setPalette = useCallback(
+    (nextPalette, originEvent) => {
+      if (!isValidPalette(nextPalette)) return;
+      if (nextPalette === document.documentElement.dataset.palette) return;
+      runThemeWipe(originEvent, () => {
+        document.documentElement.dataset.palette = nextPalette;
+        localStorage.setItem("palette", nextPalette);
+        setPaletteState(nextPalette);
+      });
+    },
+    [runThemeWipe],
+  );
+
+  const setTexture = useCallback((nextTexture) => {
+    if (!isValidTexture(nextTexture)) return;
+    document.documentElement.dataset.texture = nextTexture;
+    localStorage.setItem("texture", nextTexture);
+    setTextureState(nextTexture);
   }, []);
 
   // Navigation
@@ -214,6 +313,8 @@ export function UIProvider({ children }) {
     currentView,
     activeTab,
     isDarkMode,
+    palette,
+    texture,
     isNewVehicleOpen,
     isNewFuelLogOpen,
     isNewServiceLogOpen,
@@ -227,6 +328,8 @@ export function UIProvider({ children }) {
     editingReclaim,
     isUpdating,
     toggleTheme,
+    setPalette,
+    setTexture,
     navToDashboard,
     navToLogs,
     navToAnalytics,
@@ -256,10 +359,10 @@ export function UIProvider({ children }) {
     handleSignOut,
     handleUpdateProfile
   }), [
-    currentView, activeTab, isDarkMode, isNewVehicleOpen, isNewFuelLogOpen,
+    currentView, activeTab, isDarkMode, palette, texture, isNewVehicleOpen, isNewFuelLogOpen,
     isNewServiceLogOpen, isNewTireLogOpen, isNewReclaimOpen, isMobileFabOpen,
     editingVehicle, editingFuelLog, editingServiceLog, editingTireLog, editingReclaim,
-    isUpdating, toggleTheme, navToDashboard, navToLogs, navToAnalytics, navToSettings,
+    isUpdating, toggleTheme, setPalette, setTexture, navToDashboard, navToLogs, navToAnalytics, navToSettings,
     handleSetActiveTab, handleOpenNewVehicle, handleEditVehicle, handleCloseNewVehicle,
     handleOpenFuelLog, handleEditFuelLog, handleCloseFuelLog, handleOpenServiceLog,
     handleEditServiceLog, handleCloseServiceLog, handleOpenTireLog, handleEditTireLog,

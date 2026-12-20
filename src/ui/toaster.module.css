@@ -4,9 +4,8 @@
   right: max(1rem, env(safe-area-inset-right, 0px));
   left: max(1rem, env(safe-area-inset-left, 0px));
   z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  display: grid;
+  align-items: end;
   pointer-events: none;
 }
 
@@ -14,14 +13,22 @@
   .viewport {
     bottom: 1.25rem;
     left: auto;
-    width: 22rem;
+    width: 23rem;
   }
 }
 
+.viewportExpanded {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.625rem;
+  align-items: stretch;
+}
+
 .toast {
+  grid-area: 1 / 1;
   pointer-events: auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.875rem 1rem;
@@ -30,11 +37,70 @@
   border: 4px solid hsl(var(--foreground));
   box-shadow: 6px 6px 0px hsl(var(--shadow));
   border-radius: var(--radius);
+  transform-origin: bottom center;
+  transform: translateY(calc(var(--stack-depth, 0) * -12px))
+    scale(calc(1 - var(--stack-depth, 0) * 0.045));
+  opacity: calc(1 - var(--stack-depth, 0) * 0.14);
+  transition:
+    transform 0.28s var(--ease-mech),
+    opacity 0.2s ease,
+    box-shadow 0.2s var(--ease-mech);
+  animation: toast-snap-in 0.28s var(--ease-mech) both;
+}
+
+.viewportExpanded .toast {
+  grid-area: auto;
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.toastHidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .destructive {
   background-color: hsl(var(--destructive));
   color: hsl(var(--destructive-foreground));
+}
+
+.glyphBadge {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid currentColor;
+}
+
+.glyphSuccess {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: hsl(var(--foreground));
+}
+
+.glyphDestructive {
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--destructive));
+  border-color: hsl(var(--destructive-foreground));
+}
+
+.glyphSvg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.checkPath {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: stroke-draw 0.36s var(--ease-mech) 0.1s forwards;
+}
+
+.drawPath {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: stroke-draw 0.26s var(--ease-mech) 0.08s forwards;
 }
 
 .body {
@@ -51,7 +117,7 @@
 
 .description {
   font-size: 0.75rem;
-  margin-top: 0.25rem;
+  margin-top: 0.2rem;
   opacity: 0.9;
 }
 
@@ -71,15 +137,59 @@
   font-weight: 900;
   text-transform: uppercase;
   cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+.actionBtn:hover {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.actionBtn:active {
+  transform: translate(1px, 1px);
 }
 
 .closeBtn {
   background: transparent;
   color: inherit;
-  border: none;
-  padding: 0.125rem 0.25rem;
+  border: 2px solid transparent;
+  padding: 0.125rem 0.35rem;
   font-size: 1rem;
   line-height: 1;
   font-weight: 900;
   cursor: pointer;
+}
+
+.closeBtn:hover {
+  border-color: currentColor;
+}
+
+@keyframes toast-snap-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: calc(1 - var(--stack-depth, 0) * 0.14);
+    transform: translateY(calc(var(--stack-depth, 0) * -12px))
+      scale(calc(1 - var(--stack-depth, 0) * 0.045));
+  }
+}
+
+@keyframes stroke-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+
+  .checkPath,
+  .drawPath {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
 }

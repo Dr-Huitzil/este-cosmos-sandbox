@@ -29,7 +29,7 @@ export const LogsView = memo(function LogsView() {
           <FuelLogTable entries={fuelEntries} />
         </div>
         <div className={`${styles.retroCard} ${styles.logCard}`}>
-          <header className={styles.logCardHeader}>
+          <header className={`${styles.logCardHeader} ${styles.logCardHeaderThird}`}>
             <Banknote size={20} />
             <span>REIMBURSEMENT LOGS</span>
           </header>

@@ -16,7 +16,8 @@
   --secondary-foreground: 250 20% 15%;
   --secondary-text: 199 95% 30%;
   --third: 19 100% 54.1%;
-  --third-foreground: 250 20% 15%;
+  --third-foreground: 250 20% 10%;
+  --third-text: 19 92% 36%;
   --warning: 45 100% 58%;
   --warning-foreground: 250 20% 10%;
   --success: 158 82% 26%;
@@ -36,6 +37,19 @@
   --radius: 0rem;
 
   --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* ── Surface Texture Tokens (default: scan + dot) ── */
+  --bg-texture:
+    linear-gradient(to bottom, transparent 50%, hsl(var(--foreground) / 0.08) 50%),
+    radial-gradient(hsl(var(--foreground) / 0.16) 1.25px, transparent 1.25px);
+  --bg-texture-size: 100% 4px, 18px 18px;
+
+  /* ── Motion Tokens (Crisp / Mechanical) ── */
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-mech: cubic-bezier(0.16, 1, 0.3, 1);
+  --theme-wipe-x: 92vw;
+  --theme-wipe-y: 2.5rem;
+  --theme-wipe-r: 150vmax;
 }
 
 .dark {
@@ -54,6 +68,7 @@
   --secondary-text: 199 100% 62%;
   --third: 19 100% 54.1%;
   --third-foreground: 250 20% 10%;
+  --third-text: 19 100% 66%;
   --warning: 45 100% 58%;
   --warning-foreground: 250 20% 10%;
   --success: 158 64% 52%;
@@ -102,15 +117,179 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* Layered background:
-     1. A transparent radial gradient
-     2. An inline SVG dot-grid pattern at 5% opacity — creates the subtle halftone texture */
-  background-image:
-    radial-gradient(circle at center, transparent 0%, transparent 100%),
-    url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000000' fill-opacity='0.05' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='1'/%3E%3C/g%3E%3C/svg%3E");
+  /* Base surface color (texture layer renders on .window to prevent double-stacking) */
+  background-color: hsl(var(--background));
+}
 
-  /* Fixes the dot-grid to the viewport so it doesn't scroll with the page */
-  background-attachment: fixed;
+/* ─── Tri-Accent Palettes ([data-palette]) ─────────────────────────────────── */
+
+:root[data-palette="solar"] {
+  --primary: 19 100% 52%;
+  --primary-foreground: 250 20% 10%;
+  --primary-text: 19 92% 34%;
+  --secondary: 49 100% 52%;
+  --secondary-foreground: 250 20% 10%;
+  --secondary-text: 44 95% 28%;
+  --third: 182 82% 40%;
+  --third-foreground: 250 20% 10%;
+  --third-text: 182 90% 24%;
+  --ring: 19 95% 44%;
+}
+.dark[data-palette="solar"] {
+  --primary-text: 19 100% 64%;
+  --secondary-text: 49 100% 60%;
+  --third-text: 182 85% 58%;
+  --shadow: 49 100% 52%;
+  --ring: 49 100% 60%;
+}
+
+:root[data-palette="prism"] {
+  --primary: 262 90% 62%;
+  --primary-foreground: 250 20% 10%;
+  --primary-text: 262 76% 40%;
+  --secondary: 348 92% 56%;
+  --secondary-foreground: 250 20% 10%;
+  --secondary-text: 348 84% 36%;
+  --third: 38 100% 52%;
+  --third-foreground: 250 20% 10%;
+  --third-text: 34 95% 28%;
+  --ring: 262 86% 52%;
+}
+.dark[data-palette="prism"] {
+  --primary-text: 262 95% 76%;
+  --secondary-text: 348 96% 68%;
+  --third-text: 38 100% 60%;
+  --shadow: 348 92% 56%;
+  --ring: 38 100% 60%;
+}
+
+:root[data-palette="hyper"] {
+  --primary: 270 72% 56%;
+  --primary-foreground: 0 0% 100%;
+  --primary-text: 270 72% 40%;
+  --secondary: 96 86% 48%;
+  --secondary-foreground: 250 20% 10%;
+  --secondary-text: 96 84% 24%;
+  --third: 26 98% 54%;
+  --third-foreground: 250 20% 10%;
+  --third-text: 26 92% 34%;
+  --ring: 270 72% 50%;
+}
+.dark[data-palette="hyper"] {
+  --primary-foreground: 0 0% 100%;
+  --primary-text: 270 92% 76%;
+  --secondary-text: 96 88% 60%;
+  --third-text: 26 100% 66%;
+  --shadow: 96 86% 48%;
+  --ring: 96 86% 56%;
+}
+
+:root[data-palette="flare"] {
+  --primary: 4 88% 56%;
+  --primary-foreground: 0 0% 100%;
+  --primary-text: 4 84% 38%;
+  --secondary: 28 100% 52%;
+  --secondary-foreground: 250 20% 10%;
+  --secondary-text: 28 92% 32%;
+  --third: 166 78% 42%;
+  --third-foreground: 250 20% 10%;
+  --third-text: 166 86% 24%;
+  --ring: 4 86% 48%;
+}
+.dark[data-palette="flare"] {
+  --primary-foreground: 250 20% 10%;
+  --primary-text: 4 95% 70%;
+  --secondary-text: 28 100% 64%;
+  --third-text: 166 82% 58%;
+  --shadow: 28 100% 52%;
+  --ring: 28 100% 60%;
+}
+
+:root[data-palette="frost"] {
+  --primary: 208 92% 58%;
+  --primary-foreground: 250 20% 10%;
+  --primary-text: 208 88% 34%;
+  --secondary: 196 42% 80%;
+  --secondary-foreground: 250 20% 10%;
+  --secondary-text: 202 52% 28%;
+  --third: 34 100% 54%;
+  --third-foreground: 250 20% 10%;
+  --third-text: 32 95% 30%;
+  --ring: 208 90% 48%;
+}
+.dark[data-palette="frost"] {
+  --primary-text: 208 96% 74%;
+  --secondary-text: 196 58% 82%;
+  --third-text: 34 100% 62%;
+  --shadow: 34 100% 54%;
+  --ring: 34 100% 62%;
+}
+
+:root[data-palette="mono"] {
+  --primary: 78 92% 48%;
+  --primary-foreground: 250 20% 10%;
+  --primary-text: 78 92% 24%;
+  --secondary: 215 18% 72%;
+  --secondary-foreground: 250 20% 10%;
+  --secondary-text: 215 20% 30%;
+  --third: 325 90% 60%;
+  --third-foreground: 250 20% 10%;
+  --third-text: 325 84% 38%;
+  --ring: 78 90% 36%;
+}
+.dark[data-palette="mono"] {
+  --primary-text: 78 95% 58%;
+  --secondary-text: 215 22% 76%;
+  --third-text: 325 96% 72%;
+  --shadow: 325 90% 60%;
+  --ring: 78 95% 58%;
+}
+
+/* ─── Surface Textures ([data-texture]) ────────────────────────────────────── */
+
+:root[data-texture="scan-dot"] {
+  --bg-texture:
+    linear-gradient(to bottom, transparent 50%, hsl(var(--foreground) / 0.08) 50%),
+    radial-gradient(hsl(var(--foreground) / 0.18) 1.25px, transparent 1.25px);
+  --bg-texture-size: 100% 4px, 18px 18px;
+}
+
+:root[data-texture="grid"] {
+  --bg-texture:
+    linear-gradient(to right, hsl(var(--foreground) / 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--foreground) / 0.16) 1px, transparent 1px);
+  --bg-texture-size: 24px 24px;
+}
+
+:root[data-texture="dots"] {
+  --bg-texture: radial-gradient(hsl(var(--foreground) / 0.28) 1.6px, transparent 1.6px);
+  --bg-texture-size: 14px 14px;
+}
+
+:root[data-texture="diagonal"] {
+  --bg-texture: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 10px,
+    hsl(var(--foreground) / 0.14) 10px,
+    hsl(var(--foreground) / 0.14) 12px
+  );
+  --bg-texture-size: auto;
+}
+
+:root[data-texture="grain"] {
+  --bg-texture: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+  --bg-texture-size: 140px 140px;
+}
+
+.dark[data-texture="grain"] {
+  --bg-texture: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --bg-texture-size: 140px 140px;
+}
+
+:root[data-texture="clean"] {
+  --bg-texture: none;
+  --bg-texture-size: auto;
 }
 
 /* ─── Reusable Component Classes ────────────────────────────────────────────── */
@@ -192,4 +371,53 @@ body {
   /* thumb is Espeon Pink for brand consistency */
   border: 3px solid hsl(var(--muted));
   /* inset border creates a floating pill look for the thumb */
+}
+
+/* ─── Dark Mode Wipe (View Transitions API) ────────────────────────────────── */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: theme-wipe 0.48s var(--ease-mech) both;
+}
+
+@keyframes theme-wipe {
+  from {
+    clip-path: circle(0px at var(--theme-wipe-x) var(--theme-wipe-y));
+  }
+  to {
+    clip-path: circle(var(--theme-wipe-r) at var(--theme-wipe-x) var(--theme-wipe-y));
+  }
+}
+
+/* Fallback transition when View Transitions API is unavailable */
+.theme-transitioning,
+.theme-transitioning * {
+  transition: background-color 0.25s ease, color 0.2s ease, border-color 0.25s ease !important;
+}
+
+/* ─── Reduced Motion Guard ─────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root),
+  ::view-transition-old(root) {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

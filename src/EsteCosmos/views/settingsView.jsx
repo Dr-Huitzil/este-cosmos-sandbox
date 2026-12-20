@@ -1,11 +1,13 @@
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { collection, doc, getDocs, setDoc } from "firebase/firestore";
+import { Check, ChevronDown } from "lucide-react";
 import { useUI } from "../../contexts/UIContext";
 import { useFleet } from "../../contexts/FleetContext";
 import { useFirestore, useUser } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { isSafePhotoURL, getLocalDateString } from "../../util/fuel-utils";
 import { STORAGE_SCHEMA_VERSION } from "../../util/storage";
+import { PALETTES, TEXTURES } from "../../util/themes";
 import sharedStyles from "../esteCosmos.module.css";
 import ownStyles from "./settingsView.module.css";
 const styles = { ...sharedStyles, ...ownStyles };
@@ -26,14 +28,42 @@ export const SettingsView = memo(function SettingsView() {
   const { toast } = useToast();
   const {
     isDarkMode,
+    palette,
+    texture,
     toggleTheme,
+    setPalette,
+    setTexture,
     handleSignOut,
     handleUpdateProfile,
     isUpdating,
   } = useUI();
   const { handleMigrateMPG, vehicles } = useFleet();
   const fileInputRef = useRef(null);
+  const paletteMenuRef = useRef(null);
+  const textureMenuRef = useRef(null);
   const [isTransferring, setIsTransferring] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null); // "palette" | "texture" | null
+
+  const activePalette = PALETTES.find((p) => p.id === palette) || PALETTES[0];
+  const activeTexture = TEXTURES.find((t) => t.id === texture) || TEXTURES[0];
+
+  useEffect(() => {
+    if (!openDropdown) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpenDropdown(null);
+    };
+    const onPointerDown = (e) => {
+      const inPalette = paletteMenuRef.current?.contains(e.target);
+      const inTexture = textureMenuRef.current?.contains(e.target);
+      if (!inPalette && !inTexture) setOpenDropdown(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [openDropdown]);
 
   const handleExportData = async () => {
     if (!user || !firestore) return;
@@ -208,28 +238,164 @@ export const SettingsView = memo(function SettingsView() {
           className={`${styles.retroCard} ${styles.settingsCard} ${styles.settingsCardSecondary}`}
         >
           <h3 className={styles.settingsCardTitle}>VISUAL FILTERS</h3>
-          <div className={styles.themeRow}>
-            <div>
-              <p className={styles.themeLabel}>DARK MODE</p>
-              <p className={styles.themeSubLabel}>Toggle Night Watch Mode</p>
+          <div className={styles.filterStack}>
+            <div className={styles.themeRow}>
+              <div>
+                <p className={styles.themeLabel}>DARK MODE</p>
+                <p className={styles.themeSubLabel}>Toggle Night Watch Mode</p>
+              </div>
+              <label className={styles.toggleLabel}>
+                <input
+                  type="checkbox"
+                  aria-label="Toggle dark mode"
+                  className={styles.toggleInput}
+                  checked={isDarkMode}
+                  onChange={(e) => toggleTheme(e)}
+                />
+                <span className={styles.toggleTrack}>
+                  <span className={styles.toggleThumb} />
+                </span>
+              </label>
             </div>
-            <label className={styles.toggleLabel}>
-              <input
-                type="checkbox"
-                aria-label="Toggle dark mode"
-                className={styles.toggleInput}
-                checked={isDarkMode}
-                onChange={toggleTheme}
-              />
-              <span className={styles.toggleTrack}>
-                <span className={styles.toggleThumb} />
-              </span>
-            </label>
+
+            <div className={styles.filterRow}>
+              <div className={styles.filterHeader}>
+                <p className={styles.themeLabel}>COLOR PALETTE</p>
+                <p className={styles.themeSubLabel}>3-Accent Cockpit Theme</p>
+              </div>
+              <div ref={paletteMenuRef} className={styles.dropdownWrap}>
+                <button
+                  type="button"
+                  className={styles.dropdownTrigger}
+                  aria-haspopup="listbox"
+                  aria-expanded={openDropdown === "palette"}
+                  aria-label={`Color palette: ${activePalette.label}`}
+                  onClick={() =>
+                    setOpenDropdown((prev) => (prev === "palette" ? null : "palette"))
+                  }
+                >
+                  <span className={styles.inlineSwatchBars} aria-hidden="true">
+                    <span style={{ backgroundColor: activePalette.swatches[0] }} />
+                    <span style={{ backgroundColor: activePalette.swatches[1] }} />
+                    <span style={{ backgroundColor: activePalette.swatches[2] }} />
+                  </span>
+                  <span className={styles.dropdownValue}>{activePalette.label}</span>
+                  <ChevronDown
+                    size={16}
+                    className={`${styles.dropdownChevron} ${
+                      openDropdown === "palette" ? styles.dropdownChevronOpen : ""
+                    }`}
+                  />
+                </button>
+                {openDropdown === "palette" && (
+                  <div
+                    className={styles.dropdownMenu}
+                    role="listbox"
+                    aria-label="Color palette options"
+                  >
+                    {PALETTES.map((p) => {
+                      const active = palette === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={`${styles.dropdownOption} ${
+                            active ? styles.dropdownOptionActive : ""
+                          }`}
+                          onClick={(e) => {
+                            setPalette(p.id, e);
+                            setOpenDropdown(null);
+                          }}
+                        >
+                          <span className={styles.inlineSwatchBars} aria-hidden="true">
+                            <span style={{ backgroundColor: p.swatches[0] }} />
+                            <span style={{ backgroundColor: p.swatches[1] }} />
+                            <span style={{ backgroundColor: p.swatches[2] }} />
+                          </span>
+                          <span className={styles.dropdownValue}>{p.label}</span>
+                          {active && <Check size={14} strokeWidth={3.5} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.filterRow}>
+              <div className={styles.filterHeader}>
+                <p className={styles.themeLabel}>SURFACE TEXTURE</p>
+                <p className={styles.themeSubLabel}>Background Grid Finish</p>
+              </div>
+              <div ref={textureMenuRef} className={styles.dropdownWrap}>
+                <button
+                  type="button"
+                  className={styles.dropdownTrigger}
+                  aria-haspopup="listbox"
+                  aria-expanded={openDropdown === "texture"}
+                  aria-label={`Surface texture: ${activeTexture.label}`}
+                  onClick={() =>
+                    setOpenDropdown((prev) => (prev === "texture" ? null : "texture"))
+                  }
+                >
+                  <span
+                    className={`${styles.inlineTexturePreview} ${
+                      styles[`tex_${activeTexture.id}`] || ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className={styles.dropdownValue}>{activeTexture.label}</span>
+                  <ChevronDown
+                    size={16}
+                    className={`${styles.dropdownChevron} ${
+                      openDropdown === "texture" ? styles.dropdownChevronOpen : ""
+                    }`}
+                  />
+                </button>
+                {openDropdown === "texture" && (
+                  <div
+                    className={styles.dropdownMenu}
+                    role="listbox"
+                    aria-label="Surface texture options"
+                  >
+                    {TEXTURES.map((t) => {
+                      const active = texture === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={`${styles.dropdownOption} ${
+                            active ? styles.dropdownOptionActive : ""
+                          }`}
+                          onClick={() => {
+                            setTexture(t.id);
+                            setOpenDropdown(null);
+                          }}
+                        >
+                          <span
+                            className={`${styles.inlineTexturePreview} ${
+                              styles[`tex_${t.id}`] || ""
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className={styles.dropdownValue}>{t.label}</span>
+                          {active && <Check size={14} strokeWidth={3.5} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Data Backup & Restore */}
-        <div className={`${styles.retroCard} ${styles.settingsCard}`}>
+        <div className={`${styles.retroCard} ${styles.settingsCard} ${styles.settingsCardThird}`}>
           <h3 className={styles.settingsCardTitle}>DATA BACKUP</h3>
           <p className={styles.cardDesc}>
             Export all vehicles and logs as versioned JSON, or restore from a previous backup.
