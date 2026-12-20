@@ -1,88 +1,68 @@
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import {
   AlertTriangle,
   PlusCircle,
   Atom,
   Rocket,
   Cpu,
-  Zap,
-  Wrench,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { VehicleCard } from "../components/vehicleCard";
-import { FuelLogTable } from "../components/fuelLogTable";
-import { ServiceLogTable } from "../components/serviceLogTable";
+import { VehicleCard } from "@/EsteCosmos/components/vehicleCard";
+import { FuelLogTable } from "@/EsteCosmos/components/fuelLogTable";
+import { ServiceLogTable } from "@/EsteCosmos/components/serviceLogTable";
 import {
   HealthIndicator,
   PressureBadge,
   TireHistory,
-} from "../components/diagnosticsPanel";
-import sharedStyles from "../esteCosmos.module.css";
-import ownStyles from "./dashboardView.module.css";
-const styles = { ...sharedStyles, ...ownStyles };
+} from "@/EsteCosmos/components/diagnosticsPanel";
+import { useNavigation, useModal } from "@/contexts/ui/contexts";
+import { useFleet } from "@/contexts/useFleet";
+import { useAnalytics } from "@/contexts/useAnalytics";
+import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
+import styles from "./dashboardView.module.css";
 
-import { useUI } from "../../contexts/UIContext";
-import { useFleet } from "../../contexts/FleetContext";
-import { useAnalytics } from "../../contexts/AnalyticsContext";
+const DASHBOARD_TABS = [
+  { id: "fuel", label: "FUEL" },
+  { id: "maintenance", label: "MAINTENANCE" },
+  { id: "tires", label: "TIRES" },
+];
+const EMPTY_ENTRIES = [];
 
 /**
  * Dashboard view — fleet overview, diagnostics sidebar, and tabbed log detail.
  */
 export const DashboardView = memo(function DashboardView() {
-  const {
-    activeTab,
-    handleSetActiveTab,
-    handleOpenNewVehicle,
-  } = useUI();
-
+  const { activeTab, setActiveTab } = useNavigation();
+  const { openModal } = useModal();
   const {
     vehicles,
-    fuelEntries,
     selectedVehicleId,
     selectedVehicle,
-    serviceEntries,
+    sortedFuelEntries,
+    sortedServiceEntries,
     sortedTireEntries,
     handleSelectVehicle,
   } = useFleet();
+  const { alerts, oilHealth, thrusterHealth } = useAnalytics();
 
-  const {
-    alerts,
-    oilHealth,
-    thrusterHealth,
-  } = useAnalytics();
-
-  // Stable per-vehicle entry slices — prevents inline filter creating new arrays on every render
-  const vehicleFuelMap = useMemo(() => {
-    const map = {};
-    vehicles.forEach((v) => {
-      map[v.id] = fuelEntries.filter((e) => e.vehicleId === v.id);
-    });
-    return map;
-  }, [vehicles, fuelEntries]);
-
-  const activeTabFuelEntries = useMemo(
-    () => fuelEntries.filter((e) => e.vehicleId === selectedVehicleId),
-    [fuelEntries, selectedVehicleId],
+  const latestTire = sortedTireEntries.length > 0 ? sortedTireEntries[0] : null;
+  const activeTabIndex = Math.max(
+    0,
+    DASHBOARD_TABS.findIndex((t) => t.id === activeTab),
   );
+  const activeTabLabel = DASHBOARD_TABS[activeTabIndex].label;
 
-  const activeTabServiceEntries = useMemo(
-    () => serviceEntries.filter((s) => s.vehicleId === selectedVehicleId),
-    [serviceEntries, selectedVehicleId],
-  );
-
-  const activeTabTireEntries = useMemo(
-    () => sortedTireEntries.filter((t) => t.vehicleId === selectedVehicleId),
-    [sortedTireEntries, selectedVehicleId],
-  );
-
-  const latestTire = activeTabTireEntries.length > 0 ? activeTabTireEntries[0] : null;
+  const stepTab = (delta) => {
+    const nextIdx = (activeTabIndex + delta + DASHBOARD_TABS.length) % DASHBOARD_TABS.length;
+    setActiveTab(DASHBOARD_TABS[nextIdx].id);
+  };
 
   return (
-    <div className={styles.viewPad}>
-      <header className={styles.viewHeader}>
-        <h1 className={styles.viewTitle}>
-          OPERATIONS<span className={styles.viewTitleAccent}>HUB</span>
+    <div className={sharedStyles.viewPad}>
+      <header className={sharedStyles.viewHeader}>
+        <h1 className={sharedStyles.viewTitle}>
+          OPERATIONS<span className={sharedStyles.viewTitleAccent}>HUB</span>
         </h1>
       </header>
 
@@ -92,9 +72,7 @@ export const DashboardView = memo(function DashboardView() {
             <div
               key={alert.id}
               className={`${styles.alertBox} ${
-                alert.variant === "destructive"
-                  ? styles.alertDestructive
-                  : styles.alertWarning
+                alert.variant === "destructive" ? styles.alertDestructive : styles.alertWarning
               }`}
             >
               <AlertTriangle className={styles.alertIcon} />
@@ -110,20 +88,27 @@ export const DashboardView = memo(function DashboardView() {
       <section className={styles.fleetSection}>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>ACTIVE FLEET</h2>
-          <button className={styles.retroBtn} onClick={handleOpenNewVehicle}>
+          <button
+            type="button"
+            className={sharedStyles.retroBtn}
+            onClick={() => openModal("vehicle")}
+          >
             <PlusCircle size={20} /> ENLIST VEHICLE
           </button>
         </div>
         <div className={styles.fleetGrid}>
-          {vehicles.map((vehicle) => (
-            <VehicleCard
-              key={vehicle.id}
-              vehicle={vehicle}
-              entries={vehicleFuelMap[vehicle.id] || []}
-              onSelect={handleSelectVehicle}
-              isActive={selectedVehicleId === vehicle.id}
-            />
-          ))}
+          {vehicles.map((vehicle) => {
+            const isActive = selectedVehicleId === vehicle.id;
+            return (
+              <VehicleCard
+                key={vehicle.id}
+                vehicle={vehicle}
+                entries={isActive ? sortedFuelEntries : EMPTY_ENTRIES}
+                onSelect={handleSelectVehicle}
+                isActive={isActive}
+              />
+            );
+          })}
         </div>
       </section>
 
@@ -133,35 +118,21 @@ export const DashboardView = memo(function DashboardView() {
             {/* Mobile Tab Carousel */}
             <div className={styles.tabCarousel}>
               <button
+                type="button"
                 className={styles.carouselBtn}
                 aria-label="Previous tab"
-                onClick={() => {
-                  const tabs = ["fuel", "maintenance", "tires"];
-                  const idx = tabs.indexOf(activeTab);
-                  handleSetActiveTab(
-                    tabs[(idx - 1 + tabs.length) % tabs.length],
-                  );
-                }}
+                onClick={() => stepTab(-1)}
               >
                 <ChevronLeft size={24} />
               </button>
-              <div
-                className={`${styles.tabBtn} ${styles.tabBtnActive} ${styles.carouselLabel}`}
-              >
-                {activeTab === "fuel"
-                  ? "FUEL"
-                  : activeTab === "maintenance"
-                    ? "MAINTENANCE"
-                    : "TIRES"}
+              <div className={`${styles.tabBtn} ${styles.tabBtnActive} ${styles.carouselLabel}`}>
+                {activeTabLabel}
               </div>
               <button
+                type="button"
                 className={styles.carouselBtn}
                 aria-label="Next tab"
-                onClick={() => {
-                  const tabs = ["fuel", "maintenance", "tires"];
-                  const idx = tabs.indexOf(activeTab);
-                  handleSetActiveTab(tabs[(idx + 1) % tabs.length]);
-                }}
+                onClick={() => stepTab(1)}
               >
                 <ChevronRight size={24} />
               </button>
@@ -169,71 +140,46 @@ export const DashboardView = memo(function DashboardView() {
 
             {/* Desktop Tab List */}
             <div className={styles.tabList}>
-              {["fuel", "maintenance", "tires"].map((tab) => (
+              {DASHBOARD_TABS.map((tab) => (
                 <button
-                  key={tab}
-                  onClick={() => handleSetActiveTab(tab)}
-                  className={`${styles.tabBtn} ${activeTab === tab ? styles.tabBtnActive : ""}`}
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`${styles.tabBtn} ${activeTab === tab.id ? styles.tabBtnActive : ""}`}
                 >
-                  {tab === "fuel"
-                    ? "FUEL"
-                    : tab === "maintenance"
-                      ? "MAINTENANCE"
-                      : "TIRES"}
+                  {tab.label}
                 </button>
               ))}
             </div>
 
-            {activeTab === "fuel" && (
-              <FuelLogTable entries={activeTabFuelEntries} />
-            )}
-            {activeTab === "maintenance" && (
-              <ServiceLogTable entries={activeTabServiceEntries} />
-            )}
-            {activeTab === "tires" && (
-              <TireHistory entries={activeTabTireEntries} />
-            )}
+            {activeTab === "fuel" && <FuelLogTable entries={sortedFuelEntries} />}
+            {activeTab === "maintenance" && <ServiceLogTable entries={sortedServiceEntries} />}
+            {activeTab === "tires" && <TireHistory entries={sortedTireEntries} />}
           </div>
 
           <aside className={styles.diagnosticsAside}>
-            <div className={`${styles.retroCard} ${styles.diagnosticsCard}`}>
+            <div className={`${sharedStyles.retroCard} ${styles.diagnosticsCard}`}>
               <h3 className={styles.diagnosticsTitle}>DIAGNOSTICS</h3>
               <div className={styles.diagnosticsBody}>
-                <HealthIndicator
-                  label="ENGINE OIL"
-                  value={oilHealth}
-                  icon={<Atom size={20} />}
-                />
+                <HealthIndicator label="ENGINE OIL" value={oilHealth} icon={<Atom size={20} />} />
                 <HealthIndicator
                   label="TIRE HEALTH"
                   value={thrusterHealth}
                   icon={<Rocket size={20} />}
                 />
-                <div className={styles.hullSection}>
-                  <h4 className={styles.hullTitle}>
+                <div className={sharedStyles.hullSection}>
+                  <h4 className={sharedStyles.hullTitle}>
                     <Cpu size={16} /> BODY SCAN Telemetry
                   </h4>
                   {latestTire ? (
-                    <div className={styles.pressureGrid}>
-                      <PressureBadge
-                        label="FRONT LEFT"
-                        val={latestTire.frontLeft}
-                      />
-                      <PressureBadge
-                        label="FRONT RIGHT"
-                        val={latestTire.frontRight}
-                      />
-                      <PressureBadge
-                        label="REAR LEFT"
-                        val={latestTire.rearLeft}
-                      />
-                      <PressureBadge
-                        label="REAR RIGHT"
-                        val={latestTire.rearRight}
-                      />
+                    <div className={sharedStyles.pressureGrid}>
+                      <PressureBadge label="FRONT LEFT" val={latestTire.frontLeft} />
+                      <PressureBadge label="FRONT RIGHT" val={latestTire.frontRight} />
+                      <PressureBadge label="REAR LEFT" val={latestTire.rearLeft} />
+                      <PressureBadge label="REAR RIGHT" val={latestTire.rearRight} />
                     </div>
                   ) : (
-                    <p className={styles.hullNoData}>No body Data Synced.</p>
+                    <p className={sharedStyles.hullNoData}>No body Data Synced.</p>
                   )}
                 </div>
               </div>
@@ -244,3 +190,5 @@ export const DashboardView = memo(function DashboardView() {
     </div>
   );
 });
+
+export default DashboardView;

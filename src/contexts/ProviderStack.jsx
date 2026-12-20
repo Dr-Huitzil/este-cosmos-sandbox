@@ -1,16 +1,19 @@
-import React from "react";
-import { UIProvider } from "./UIContext";
+import { ThemeProvider } from "./ui/ThemeProvider";
+import { NavigationProvider } from "./ui/NavigationProvider";
+import { ModalProvider } from "./ui/ModalProvider";
 import { FleetProvider } from "./FleetContext";
 import { AnalyticsProvider } from "./AnalyticsContext";
 
 export function ProviderStack({ children }) {
   return (
-    <UIProvider>
-      <FleetProvider>
-        <AnalyticsProvider>
-          {children}
-        </AnalyticsProvider>
-      </FleetProvider>
-    </UIProvider>
+    <ThemeProvider>
+      <NavigationProvider>
+        <ModalProvider>
+          <FleetProvider>
+            <AnalyticsProvider>{children}</AnalyticsProvider>
+          </FleetProvider>
+        </ModalProvider>
+      </NavigationProvider>
+    </ThemeProvider>
   );
 }

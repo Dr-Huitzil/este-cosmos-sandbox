@@ -1,9 +1,23 @@
-import React, { createContext, useContext, useState, useMemo, useCallback } from "react";
-import { useFleet } from "./FleetContext";
-import { calculateHealth, calculateMPG, parseLocalDate } from "../util/fuel-utils";
-import { LOW_TIRE_PSI } from "../util/constants";
+import { useState, useMemo, useCallback } from "react";
+import { useFleet } from "./useFleet";
+import { calculateHealth, calculateMPG, parseLocalDate } from "@/util/fuel-utils";
+import { LOW_TIRE_PSI } from "@/util/constants";
+import { AnalyticsContext } from "./useAnalytics";
 
-const AnalyticsContext = createContext(null);
+const shortDateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+
+function filterByRange(entries, dateKey, range) {
+  if (range === "all") return entries;
+  const days = parseInt(range, 10);
+  if (!Number.isFinite(days)) return entries;
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - days);
+  cutoff.setHours(0, 0, 0, 0);
+  return entries.filter((e) => parseLocalDate(e[dateKey]) >= cutoff);
+}
 
 export function AnalyticsProvider({ children }) {
   const {
@@ -19,19 +33,14 @@ export function AnalyticsProvider({ children }) {
   const [analyticsRange, setAnalyticsRange] = useState("14");
   const handleChangeRange = useCallback((e) => setAnalyticsRange(e.target.value), []);
 
-  const shortDateFormatter = useMemo(
-    () => new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }),
-    []
-  );
-
   const oilHealth = useMemo(
     () => calculateHealth(sortedServiceEntries, "Oil Change", 5000, sortedFuelEntries),
-    [sortedServiceEntries, sortedFuelEntries]
+    [sortedServiceEntries, sortedFuelEntries],
   );
-  
+
   const thrusterHealth = useMemo(
     () => calculateHealth(sortedServiceEntries, "Tire Rotation", 7500, sortedFuelEntries),
-    [sortedServiceEntries, sortedFuelEntries]
+    [sortedServiceEntries, sortedFuelEntries],
   );
 
   const alerts = useMemo(() => {
@@ -67,43 +76,37 @@ export function AnalyticsProvider({ children }) {
     return list;
   }, [selectedVehicle, oilHealth, sortedTireEntries]);
 
-  const filteredFuel = useMemo(() => {
-    if (analyticsRange === "all") return fuelEntries;
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - parseInt(analyticsRange));
-    cutoff.setHours(0, 0, 0, 0);
-    return fuelEntries.filter((e) => parseLocalDate(e.day) >= cutoff);
-  }, [fuelEntries, analyticsRange]);
-
-  const filteredService = useMemo(() => {
-    if (analyticsRange === "all") return serviceEntries;
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - parseInt(analyticsRange));
-    cutoff.setHours(0, 0, 0, 0);
-    return serviceEntries.filter((e) => parseLocalDate(e.date) >= cutoff);
-  }, [serviceEntries, analyticsRange]);
-
-  const fuelEfficiencyData = useMemo(
-    () => {
-      // We need all fuel entries (not just filtered) for accurate MPG calculation
-      // since calculateMPG looks backwards through history for the previous full fill-up
-      const sorted = [...filteredFuel].sort(
-        (a, b) => parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime()
-      );
-      return sorted
-        .map((e) => {
-          // Prefer stored mileage; fall back to dynamic calculation if missing/zero
-          const mpg = e.mileage > 0 ? e.mileage : calculateMPG(e, fuelEntries);
-          return { entry: e, mpg };
-        })
-        .filter(({ mpg }) => mpg > 0)
-        .map(({ entry: e, mpg }) => ({
-          date: shortDateFormatter.format(parseLocalDate(e.day)),
-          mpg,
-        }));
-    },
-    [filteredFuel, fuelEntries, shortDateFormatter]
+  const filteredFuel = useMemo(
+    () => filterByRange(fuelEntries, "day", analyticsRange),
+    [fuelEntries, analyticsRange],
   );
+
+  const filteredService = useMemo(
+    () => filterByRange(serviceEntries, "date", analyticsRange),
+    [serviceEntries, analyticsRange],
+  );
+
+  const filteredReclaim = useMemo(
+    () => filterByRange(reclaimEntries, "day", analyticsRange),
+    [reclaimEntries, analyticsRange],
+  );
+
+  const fuelEfficiencyData = useMemo(() => {
+    // Pass full fuelEntries so calculateMPG can walk back to the prior full fill-up
+    const sorted = [...filteredFuel].sort(
+      (a, b) => parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime(),
+    );
+    return sorted
+      .map((e) => ({
+        entry: e,
+        mpg: e.mileage > 0 ? e.mileage : calculateMPG(e, fuelEntries),
+      }))
+      .filter(({ mpg }) => mpg > 0)
+      .map(({ entry: e, mpg }) => ({
+        date: shortDateFormatter.format(parseLocalDate(e.day)),
+        mpg,
+      }));
+  }, [filteredFuel, fuelEntries]);
 
   const maintenanceSpendData = useMemo(() => {
     const categories = {};
@@ -113,29 +116,34 @@ export function AnalyticsProvider({ children }) {
     return Object.entries(categories).map(([name, value]) => ({ name, value }));
   }, [filteredService]);
 
-  const filteredReclaim = useMemo(() => {
-    if (analyticsRange === "all") return reclaimEntries;
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - parseInt(analyticsRange));
-    cutoff.setHours(0, 0, 0, 0);
-    return reclaimEntries.filter((e) => parseLocalDate(e.day) >= cutoff);
-  }, [reclaimEntries, analyticsRange]);
-
   const reimbursementStats = useMemo(() => {
     const total = filteredFuel.reduce((sum, f) => sum + (f.totalPrice || 0), 0);
     const reimbursed = filteredReclaim.reduce((sum, r) => sum + (r.amount || 0), 0);
     return { total, reimbursed, net: total - reimbursed };
   }, [filteredFuel, filteredReclaim]);
 
-  const contextValue = React.useMemo(() => ({
-    analyticsRange, handleChangeRange, oilHealth, thrusterHealth, alerts,
-    fuelEfficiencyData, maintenanceSpendData, reimbursementStats
-  }), [
-    analyticsRange, handleChangeRange, oilHealth, thrusterHealth, alerts,
-    fuelEfficiencyData, maintenanceSpendData, reimbursementStats
-  ]);
+  const contextValue = useMemo(
+    () => ({
+      analyticsRange,
+      handleChangeRange,
+      oilHealth,
+      thrusterHealth,
+      alerts,
+      fuelEfficiencyData,
+      maintenanceSpendData,
+      reimbursementStats,
+    }),
+    [
+      analyticsRange,
+      handleChangeRange,
+      oilHealth,
+      thrusterHealth,
+      alerts,
+      fuelEfficiencyData,
+      maintenanceSpendData,
+      reimbursementStats,
+    ],
+  );
 
-  return <AnalyticsContext.Provider value={contextValue}>{children}</AnalyticsContext.Provider>;
+  return <AnalyticsContext value={contextValue}>{children}</AnalyticsContext>;
 }
-
-export const useAnalytics = () => useContext(AnalyticsContext);

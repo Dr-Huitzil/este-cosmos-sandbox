@@ -1,26 +1,19 @@
 import { memo, useMemo, useState } from "react";
 import { Gauge, Zap, Pencil, Trash2, ChevronDown } from "lucide-react";
-import { calculateAverageMPG, sortFuelEntries } from "../../util/fuel-utils";
-import { useUI } from "../../contexts/UIContext";
-import { useFleet } from "../../contexts/FleetContext";
-import { NumberOdometer } from "../../ui/numberOdometer";
-import { HoldToConfirmButton } from "../../ui/holdToConfirmButton";
-import { useDeleteCollapse } from "../../hooks/use-delete-collapse";
+import { calculateAverageMPG, sortFuelEntries } from "@/util/fuel-utils";
+import { useModal } from "@/contexts/ui/contexts";
+import { useFleet } from "@/contexts/useFleet";
+import { NumberOdometer } from "@/ui/numberOdometer";
+import { HoldToConfirmButton } from "@/ui/holdToConfirmButton";
+import { useDeleteCollapse } from "@/hooks/use-delete-collapse";
 import styles from "./vehicleCard.module.css";
-import starsImg from "../../assets/images/stars.jpg";
+import starsImg from "@/assets/images/stars.jpg";
 
 /**
  * Displays a single vehicle card with latest odometer and average efficiency.
- * Wrapped in React.memo so it only re-renders when props change.
- * @param {{ vehicle: object, entries: Array, onSelect: function, isActive?: boolean }} props
  */
-export const VehicleCard = memo(function VehicleCard({
-  vehicle,
-  entries,
-  onSelect,
-  isActive,
-}) {
-  const { handleEditVehicle } = useUI();
+export const VehicleCard = memo(function VehicleCard({ vehicle, entries, onSelect, isActive }) {
+  const { openModal } = useModal();
   const { handleDeleteVehicle } = useFleet();
   const { isCollapsing, triggerCollapse } = useDeleteCollapse(260);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
@@ -49,17 +42,14 @@ export const VehicleCard = memo(function VehicleCard({
         aria-pressed={Boolean(isActive)}
       >
         <div className={styles.imageWrapper}>
-          <img
-            src={starsImg}
-            alt={vehicle.name}
-            className={styles.image}
-          />
+          <img src={starsImg} alt={vehicle.name} className={styles.image} />
           <div className={styles.imageOverlay} />
           <div className={styles.imageFooter}>
             <div className={styles.vehicleTitle}>
               <h3 className={styles.vehicleName}>{vehicle.name}</h3>
               <p className={styles.vehicleSubtitle}>
-                {vehicle.year ? `${vehicle.year} ` : ""}{vehicle.make} / {vehicle.model}
+                {vehicle.year ? `${vehicle.year} ` : ""}
+                {vehicle.make} / {vehicle.model}
               </p>
             </div>
           </div>
@@ -83,11 +73,7 @@ export const VehicleCard = memo(function VehicleCard({
               <Zap size={12} /> EFFICIENCY
             </p>
             <p className={`${styles.statValue} ${styles.statValuePrimary}`}>
-              {avgMileage !== null ? (
-                <NumberOdometer value={`${avgMileage} mpg`} />
-              ) : (
-                "—"
-              )}
+              {avgMileage !== null ? <NumberOdometer value={`${avgMileage} mpg`} /> : "—"}
             </p>
           </div>
         </div>
@@ -98,7 +84,9 @@ export const VehicleCard = memo(function VehicleCard({
         className={`${styles.actionsToggleBar} ${isActionsOpen ? styles.actionsToggleBarOpen : ""}`}
         aria-expanded={isActionsOpen}
         aria-controls={actionsId}
-        aria-label={isActionsOpen ? `Hide actions for ${vehicle.name}` : `Show actions for ${vehicle.name}`}
+        aria-label={
+          isActionsOpen ? `Hide actions for ${vehicle.name}` : `Show actions for ${vehicle.name}`
+        }
         onClick={() => setIsActionsOpen((prev) => !prev)}
       >
         <ChevronDown
@@ -122,7 +110,7 @@ export const VehicleCard = memo(function VehicleCard({
               title={`Edit ${vehicle.name}`}
               onClick={() => {
                 setIsActionsOpen(false);
-                handleEditVehicle(vehicle);
+                openModal("vehicle", vehicle);
               }}
             >
               <Pencil size={14} /> EDIT

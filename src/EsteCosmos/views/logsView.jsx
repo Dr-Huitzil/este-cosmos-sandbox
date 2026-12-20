@@ -1,50 +1,48 @@
 import { memo } from "react";
 import { Zap, Wrench, Banknote } from "lucide-react";
-import { FuelLogTable } from "../components/fuelLogTable";
-import { ServiceLogTable } from "../components/serviceLogTable";
-import { ReclaimLogTable } from "../components/reclaimLogTable";
-import sharedStyles from "../esteCosmos.module.css";
-import ownStyles from "./logsView.module.css";
-const styles = { ...ownStyles, ...sharedStyles };
-
-import { useFleet } from "../../contexts/FleetContext";
+import { FuelLogTable } from "@/EsteCosmos/components/fuelLogTable";
+import { ServiceLogTable } from "@/EsteCosmos/components/serviceLogTable";
+import { ReclaimLogTable } from "@/EsteCosmos/components/reclaimLogTable";
+import { useFleet } from "@/contexts/useFleet";
+import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
+import styles from "./logsView.module.css";
 
 /**
- * Logs view - full fuel and service history tables side by side
+ * Logs view - full fuel, reimbursement, and service history tables.
  */
 export const LogsView = memo(function LogsView() {
-  const { fuelEntries, serviceEntries, reclaimEntries } = useFleet();
+  const { sortedFuelEntries, sortedServiceEntries, sortedReclaimEntries } = useFleet();
 
   return (
-    <div className={styles.viewPad}>
-      <h2 className={styles.viewTitle}>
-        MAINTENANCE<span className={styles.viewTitlePrimary}>LOGS</span>
+    <div className={sharedStyles.viewPad}>
+      <h2 className={sharedStyles.viewTitle}>
+        MAINTENANCE<span className={sharedStyles.viewTitlePrimary}>LOGS</span>
       </h2>
       <div className={styles.logGrid}>
-        <div className={`${styles.retroCard} ${styles.logCard}`}>
+        <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
           <header className={styles.logCardHeader}>
             <Zap size={20} />
             <span>FUEL CONSUMPTION</span>
           </header>
-          <FuelLogTable entries={fuelEntries} />
+          <FuelLogTable entries={sortedFuelEntries} />
         </div>
-        <div className={`${styles.retroCard} ${styles.logCard}`}>
+        <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
           <header className={`${styles.logCardHeader} ${styles.logCardHeaderThird}`}>
             <Banknote size={20} />
             <span>REIMBURSEMENT LOGS</span>
           </header>
-          <ReclaimLogTable entries={reclaimEntries} />
+          <ReclaimLogTable entries={sortedReclaimEntries} />
         </div>
       </div>
-      <div className={`${styles.retroCard} ${styles.logCard}`}>
-        <header
-          className={`${styles.logCardHeader} ${styles.logCardHeaderPrimary}`}
-        >
+      <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
+        <header className={`${styles.logCardHeader} ${styles.logCardHeaderPrimary}`}>
           <Wrench size={20} />
           <span>REPAIR LOGS</span>
         </header>
-        <ServiceLogTable entries={serviceEntries} />
+        <ServiceLogTable entries={sortedServiceEntries} />
       </div>
     </div>
   );
 });
+
+export default LogsView;

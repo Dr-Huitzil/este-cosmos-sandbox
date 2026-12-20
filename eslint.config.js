@@ -26,14 +26,4 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
-  {
-    files: [
-      'src/contexts/**/*.{js,jsx}',
-      'src/hooks/use-toast.jsx',
-      'src/firebase/provider.jsx',
-    ],
-    rules: {
-      'react-refresh/only-export-components': 'off',
-    },
-  },
 ])

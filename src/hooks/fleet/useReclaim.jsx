@@ -1,100 +1,75 @@
 import { useMemo, useCallback } from "react";
-import {
-  useCollection,
-  useMemoFirebase,
-  addDocumentNonBlocking,
-  setDocumentNonBlocking,
-  updateDocumentNonBlocking,
-  deleteDocumentNonBlocking,
-} from "@/firebase";
-import { collection, doc, serverTimestamp } from "firebase/firestore";
+import { parseLocalDate } from "@/util/fuel-utils";
+import { useVehicleSubcollection } from "./useVehicleSubcollection";
 
-export function useReclaim({ user, firestore, toast, selectedVehicleId, handleCloseReclaim }) {
-  const reclaimQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !selectedVehicleId) return null;
-    return collection(firestore, "userProfiles", user.uid, "vehicles", selectedVehicleId, "reclaimEntries");
-  }, [firestore, user?.uid, selectedVehicleId]);
+const RECLAIM_MESSAGES = {
+  added: { title: "LOGGED", description: "Berry deposit confirmed." },
+  updated: { title: "UPDATED", description: "Reclaim updated." },
+  deletedTitle: "RECLAIM DELETED",
+};
+const getDeleteDescription = (entry) => `Reclaim (${entry.day}) removed.`;
 
-  const { data: reclaimEntriesData } = useCollection(reclaimQuery);
-  const reclaimEntries = useMemo(() => reclaimEntriesData || [], [reclaimEntriesData]);
+export function useReclaim({ user, firestore, toast, selectedVehicleId, onCloseModal }) {
+  const parseReclaimForm = useCallback(
+    (form) => {
+      const fd = new FormData(form);
+      const amount = parseFloat(fd.get("amount"));
+      const day = fd.get("date");
 
-  const parseReclaimForm = useCallback((form) => {
-    const fd = new FormData(form);
-    const amount = parseFloat(fd.get("amount"));
-    const day = fd.get("date");
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 99_999) {
+        toast({
+          variant: "destructive",
+          title: "Invalid Amount",
+          description: "Reclaim amount must be between 0 and 99,999.",
+        });
+        return null;
+      }
+      if (!day) {
+        toast({
+          variant: "destructive",
+          title: "Missing Date",
+          description: "Please select a reclaim date.",
+        });
+        return null;
+      }
 
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 99_999) {
-      toast({ variant: "destructive", title: "Invalid Amount", description: "Reclaim amount must be between 0 and 99,999." });
-      return null;
-    }
-    if (!day) {
-      toast({ variant: "destructive", title: "Missing Date", description: "Please select a reclaim date." });
-      return null;
-    }
-
-    return {
-      day,
-      amount,
-      description: String(fd.get("description") ?? "").trim().slice(0, 500),
-    };
-  }, [toast]);
-
-  const handleAddReclaim = useCallback(
-    (e) => {
-      e.preventDefault();
-      if (!user || !firestore || !selectedVehicleId) return;
-      const parsed = parseReclaimForm(e.currentTarget);
-      if (!parsed) return;
-
-      const colRef = collection(firestore, "userProfiles", user.uid, "vehicles", selectedVehicleId, "reclaimEntries");
-      addDocumentNonBlocking(colRef, {
-        vehicleId: selectedVehicleId,
-        ...parsed,
-        createdAt: serverTimestamp(),
-      });
-      handleCloseReclaim();
-      e.currentTarget.reset();
-      toast({ title: "LOGGED", description: "Berry deposit confirmed." });
+      return {
+        day,
+        amount,
+        description: String(fd.get("description") ?? "").trim().slice(0, 500),
+      };
     },
-    [user, firestore, selectedVehicleId, parseReclaimForm, toast, handleCloseReclaim]
+    [toast],
   );
 
-  const handleUpdateReclaim = useCallback(
-    (entryId, e) => {
-      e.preventDefault();
-      if (!user || !firestore || !selectedVehicleId || !entryId) return;
-      const parsed = parseReclaimForm(e.currentTarget);
-      if (!parsed) return;
+  const {
+    entries: reclaimEntries,
+    addEntry: handleAddReclaim,
+    updateEntry: handleUpdateReclaim,
+    deleteEntry: handleDeleteReclaim,
+  } = useVehicleSubcollection({
+    user,
+    firestore,
+    toast,
+    selectedVehicleId,
+    subcollection: "reclaimEntries",
+    parseForm: parseReclaimForm,
+    onCloseModal,
+    messages: RECLAIM_MESSAGES,
+    getDeleteDescription,
+  });
 
-      const docRef = doc(firestore, "userProfiles", user.uid, "vehicles", selectedVehicleId, "reclaimEntries", entryId);
-      updateDocumentNonBlocking(docRef, parsed);
-      handleCloseReclaim();
-      toast({ title: "UPDATED", description: "Reclaim updated." });
-    },
-    [user, firestore, selectedVehicleId, parseReclaimForm, toast, handleCloseReclaim]
-  );
-
-  const handleDeleteReclaim = useCallback(
-    (entry) => {
-      if (!user || !firestore || !selectedVehicleId || !entry?.id) return;
-      const docRef = doc(firestore, "userProfiles", user.uid, "vehicles", selectedVehicleId, "reclaimEntries", entry.id);
-      const { id: _id, ...restoreData } = entry;
-      void _id;
-      deleteDocumentNonBlocking(docRef);
-      toast({
-        title: "RECLAIM DELETED",
-        description: `Reclaim (${entry.day}) removed.`,
-        action: {
-          label: "UNDO",
-          onClick: () => setDocumentNonBlocking(docRef, restoreData, { merge: true }),
-        },
-      });
-    },
-    [user, firestore, selectedVehicleId, toast]
+  const sortedReclaimEntries = useMemo(
+    () =>
+      [...reclaimEntries].sort(
+        (a, b) => parseLocalDate(b.day).getTime() - parseLocalDate(a.day).getTime(),
+      ),
+    [reclaimEntries],
   );
 
   return {
     reclaimEntries,
+    sortedReclaimEntries,
     handleAddReclaim,
     handleUpdateReclaim,
     handleDeleteReclaim,

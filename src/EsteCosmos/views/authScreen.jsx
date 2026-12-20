@@ -7,7 +7,39 @@ import {
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import styles from "../views/authScreen.module.css";
+import styles from "@/EsteCosmos/views/authScreen.module.css";
+
+function CredentialsFields({ idPrefix, placeholder }) {
+  return (
+    <>
+      <div className={styles.fieldGroup}>
+        <label htmlFor={`${idPrefix}-email`} className={styles.label}>
+          Email
+        </label>
+        <input
+          id={`${idPrefix}-email`}
+          name="email"
+          type="email"
+          placeholder={placeholder}
+          required
+          className={styles.input}
+        />
+      </div>
+      <div className={styles.fieldGroup}>
+        <label htmlFor={`${idPrefix}-password`} className={styles.label}>
+          Password
+        </label>
+        <input
+          id={`${idPrefix}-password`}
+          name="password"
+          type="password"
+          required
+          className={styles.input}
+        />
+      </div>
+    </>
+  );
+}
 
 /**
  * Auth screen with login / signup tabs
@@ -16,7 +48,7 @@ export function AuthScreen() {
   const auth = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [authTab, setAuthTab] = useState("login"); // login | sign up
+  const [authTab, setAuthTab] = useState("login"); // login | signup
   const [isForgotMode, setIsForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
 
@@ -29,10 +61,6 @@ export function AuthScreen() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isForgotMode]);
 
-  /**
-   * @param {React.FormEvent<HTMLFormElement>} e
-   * @param {'login'|'signup'} type
-   */
   const handleAuth = async (e, type) => {
     e.preventDefault();
     setIsLoading(true);
@@ -80,6 +108,8 @@ export function AuthScreen() {
     }
   };
 
+  const isLogin = authTab === "login";
+
   return (
     <div className={styles.screen}>
       <div className={styles.card}>
@@ -91,58 +121,32 @@ export function AuthScreen() {
 
         <div className={styles.tabList}>
           <button
-            className={`${styles.tabBtn} ${authTab === "login" ? styles.tabBtnActive : ""}`}
+            type="button"
+            className={`${styles.tabBtn} ${isLogin ? styles.tabBtnActive : ""}`}
             onClick={() => setAuthTab("login")}
           >
             Link
           </button>
           <button
-            className={`${styles.tabBtn} ${authTab === "signup" ? styles.tabBtnActive : ""}`}
+            type="button"
+            className={`${styles.tabBtn} ${!isLogin ? styles.tabBtnActive : ""}`}
             onClick={() => setAuthTab("signup")}
           >
             Enlist
           </button>
         </div>
 
-        {authTab === "login" && (
-          <form
-            onSubmit={(e) => handleAuth(e, "login")}
-            className={styles.form}
-          >
-            <div className={styles.fieldGroup}>
-              <label htmlFor="auth-email" className={styles.label}>
-                Email
-              </label>
-              <input
-                id="auth-email"
-                name="email"
-                type="email"
-                placeholder="someone@example.org"
-                required
-                className={styles.input}
-              />
-            </div>
-            <div className={styles.fieldGroup}>
-              <label htmlFor="auth-password" className={styles.label}>
-                Password
-              </label>
-              <input
-                id="auth-password"
-                name="password"
-                type="password"
-                required
-                className={styles.input}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={styles.submitBtn}
-            >
-              {isLoading && <Loader2 className={styles.spinner} />}
-              Establish Link
-            </button>
+        <form onSubmit={(e) => handleAuth(e, authTab)} className={styles.form}>
+          <CredentialsFields
+            idPrefix={isLogin ? "auth" : "auth-s"}
+            placeholder={isLogin ? "someone@example.org" : "example@someone.org"}
+          />
+          <button type="submit" disabled={isLoading} className={styles.submitBtn}>
+            {isLoading && <Loader2 className={styles.spinner} />}
+            {isLogin ? "Establish Link" : "Register"}
+          </button>
 
+          {isLogin && (
             <button
               type="button"
               className={styles.forgotBtn}
@@ -150,10 +154,10 @@ export function AuthScreen() {
             >
               FORGOT ACCESS CODES?
             </button>
-          </form>
-        )}
+          )}
+        </form>
 
-        {authTab === "login" && isForgotMode && (
+        {isLogin && isForgotMode && (
           <div
             role="dialog"
             aria-modal="true"
@@ -161,7 +165,9 @@ export function AuthScreen() {
             className={styles.forgotOverlay}
           >
             <form onSubmit={handleResetPassword} className={styles.form}>
-              <h3 id="forgot-dialog-title" className={styles.forgotTitle}>NEURAL RECOVERY</h3>
+              <h3 id="forgot-dialog-title" className={styles.forgotTitle}>
+                NEURAL RECOVERY
+              </h3>
               <p className={styles.forgotDesc}>Enter your registered email to reset access.</p>
               <div className={styles.fieldGroup}>
                 <label htmlFor="reset-email" className={styles.label}>
@@ -182,53 +188,16 @@ export function AuthScreen() {
                   {isLoading && <Loader2 className={styles.spinner} />}
                   SEND RESET LINK
                 </button>
-                <button type="button" className={styles.ghostBtn} onClick={() => setIsForgotMode(false)}>
+                <button
+                  type="button"
+                  className={styles.ghostBtn}
+                  onClick={() => setIsForgotMode(false)}
+                >
                   ABORT
                 </button>
               </div>
             </form>
           </div>
-        )}
-
-        {authTab === "signup" && (
-          <form
-            onSubmit={(e) => handleAuth(e, "signup")}
-            className={styles.form}
-          >
-            <div className={styles.fieldGroup}>
-              <label htmlFor="auth-semail" className={styles.label}>
-                Email
-              </label>
-              <input
-                id="auth-semail"
-                name="email"
-                type="email"
-                placeholder="example@someone.org"
-                required
-                className={styles.input}
-              />
-            </div>
-            <div className={styles.fieldGroup}>
-              <label htmlFor="auth-spassword" className={styles.label}>
-                Password
-              </label>
-              <input
-                id="auth-spassword"
-                name="password"
-                type="password"
-                required
-                className={styles.input}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={styles.submitBtn}
-            >
-              {isLoading && <Loader2 className={styles.spinner} />}
-              Register
-            </button>
-          </form>
         )}
 
         <p className={styles.footer}>Floating through the emptiness of space</p>

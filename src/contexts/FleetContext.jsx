@@ -1,34 +1,35 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
-import { useFirestore, useUser } from "@/firebase";
+import { useMemo, useEffect } from "react";
+import { useFirestore, useUser, errorEmitter } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
-import { useUI } from "./UIContext";
+import { useModal } from "@/contexts/ui/contexts";
+import { FleetContext } from "./useFleet";
 
-import { useVehicles } from "../hooks/fleet/useVehicles";
-import { useFuel } from "../hooks/fleet/useFuel";
-import { useService } from "../hooks/fleet/useService";
-import { useTires } from "../hooks/fleet/useTires";
-import { useReclaim } from "../hooks/fleet/useReclaim";
-
-const FleetContext = createContext(null);
+import { useVehicles } from "@/hooks/fleet/useVehicles";
+import { useFuel } from "@/hooks/fleet/useFuel";
+import { useService } from "@/hooks/fleet/useService";
+import { useTires } from "@/hooks/fleet/useTires";
+import { useReclaim } from "@/hooks/fleet/useReclaim";
 
 export function FleetProvider({ children }) {
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
-  
-  const { 
-    handleCloseNewVehicle, 
-    handleCloseFuelLog, 
-    handleCloseServiceLog, 
-    handleCloseTireLog, 
-    handleCloseReclaim 
-  } = useUI();
+  const { closeModal } = useModal();
 
-  const [isFull, setIsFull] = useState(true);
-  const [isReimbursable, setIsReimbursable] = useState(false);
-
-  const handleIsFull = useCallback((e) => setIsFull(e.target.checked), []);
-  const handleIsReimbursable = useCallback((e) => setIsReimbursable(e.target.checked), []);
+  // Global Firestore error listener
+  useEffect(() => {
+    const handlePermissionError = (err) => {
+      console.error("[Firestore] Permission / write error:", err);
+      toast({
+        variant: "destructive",
+        title: "FIRESTORE ERROR",
+        description:
+          err?.message || "A database operation failed. Check your connection or permissions.",
+      });
+    };
+    errorEmitter.on("permission-error", handlePermissionError);
+    return () => errorEmitter.off("permission-error", handlePermissionError);
+  }, [toast]);
 
   const {
     selectedVehicleId,
@@ -38,7 +39,7 @@ export function FleetProvider({ children }) {
     handleAddVehicle,
     handleUpdateVehicle,
     handleDeleteVehicle,
-  } = useVehicles({ user, firestore, toast, handleCloseNewVehicle });
+  } = useVehicles({ user, firestore, toast, onCloseModal: closeModal });
 
   const {
     fuelEntries,
@@ -47,7 +48,7 @@ export function FleetProvider({ children }) {
     handleUpdateFuelLog,
     handleDeleteFuelLog,
     handleMigrateMPG,
-  } = useFuel({ user, firestore, toast, selectedVehicleId, isFull, handleCloseFuelLog });
+  } = useFuel({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
 
   const {
     serviceEntries,
@@ -55,7 +56,7 @@ export function FleetProvider({ children }) {
     handleAddServiceLog,
     handleUpdateServiceLog,
     handleDeleteServiceLog,
-  } = useService({ user, firestore, toast, selectedVehicleId, isReimbursable, handleCloseServiceLog });
+  } = useService({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
 
   const {
     tireEntries,
@@ -63,38 +64,78 @@ export function FleetProvider({ children }) {
     handleAddTireLog,
     handleUpdateTireLog,
     handleDeleteTireLog,
-  } = useTires({ user, firestore, toast, selectedVehicleId, handleCloseTireLog });
+  } = useTires({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
 
   const {
     reclaimEntries,
+    sortedReclaimEntries,
     handleAddReclaim,
     handleUpdateReclaim,
     handleDeleteReclaim,
-  } = useReclaim({ user, firestore, toast, selectedVehicleId, handleCloseReclaim });
+  } = useReclaim({ user, firestore, toast, selectedVehicleId, onCloseModal: closeModal });
 
-  const contextValue = React.useMemo(() => ({
-    selectedVehicleId, vehicles, fuelEntries, serviceEntries, tireEntries, reclaimEntries,
-    selectedVehicle, sortedFuelEntries, sortedServiceEntries, sortedTireEntries,
-    isFull, isReimbursable, setIsFull, setIsReimbursable, handleSelectVehicle, handleIsFull, handleIsReimbursable,
-    handleAddVehicle, handleUpdateVehicle, handleDeleteVehicle,
-    handleAddFuelLog, handleUpdateFuelLog, handleDeleteFuelLog,
-    handleAddServiceLog, handleUpdateServiceLog, handleDeleteServiceLog,
-    handleAddTireLog, handleUpdateTireLog, handleDeleteTireLog,
-    handleAddReclaim, handleUpdateReclaim, handleDeleteReclaim,
-    handleMigrateMPG
-  }), [
-    selectedVehicleId, vehicles, fuelEntries, serviceEntries, tireEntries, reclaimEntries,
-    selectedVehicle, sortedFuelEntries, sortedServiceEntries, sortedTireEntries,
-    isFull, isReimbursable, handleSelectVehicle, handleIsFull, handleIsReimbursable,
-    handleAddVehicle, handleUpdateVehicle, handleDeleteVehicle,
-    handleAddFuelLog, handleUpdateFuelLog, handleDeleteFuelLog,
-    handleAddServiceLog, handleUpdateServiceLog, handleDeleteServiceLog,
-    handleAddTireLog, handleUpdateTireLog, handleDeleteTireLog,
-    handleAddReclaim, handleUpdateReclaim, handleDeleteReclaim,
-    handleMigrateMPG
-  ]);
+  const contextValue = useMemo(
+    () => ({
+      selectedVehicleId,
+      vehicles,
+      fuelEntries,
+      serviceEntries,
+      tireEntries,
+      reclaimEntries,
+      selectedVehicle,
+      sortedFuelEntries,
+      sortedServiceEntries,
+      sortedTireEntries,
+      sortedReclaimEntries,
+      handleSelectVehicle,
+      handleAddVehicle,
+      handleUpdateVehicle,
+      handleDeleteVehicle,
+      handleAddFuelLog,
+      handleUpdateFuelLog,
+      handleDeleteFuelLog,
+      handleAddServiceLog,
+      handleUpdateServiceLog,
+      handleDeleteServiceLog,
+      handleAddTireLog,
+      handleUpdateTireLog,
+      handleDeleteTireLog,
+      handleAddReclaim,
+      handleUpdateReclaim,
+      handleDeleteReclaim,
+      handleMigrateMPG,
+    }),
+    [
+      selectedVehicleId,
+      vehicles,
+      fuelEntries,
+      serviceEntries,
+      tireEntries,
+      reclaimEntries,
+      selectedVehicle,
+      sortedFuelEntries,
+      sortedServiceEntries,
+      sortedTireEntries,
+      sortedReclaimEntries,
+      handleSelectVehicle,
+      handleAddVehicle,
+      handleUpdateVehicle,
+      handleDeleteVehicle,
+      handleAddFuelLog,
+      handleUpdateFuelLog,
+      handleDeleteFuelLog,
+      handleAddServiceLog,
+      handleUpdateServiceLog,
+      handleDeleteServiceLog,
+      handleAddTireLog,
+      handleUpdateTireLog,
+      handleDeleteTireLog,
+      handleAddReclaim,
+      handleUpdateReclaim,
+      handleDeleteReclaim,
+      handleMigrateMPG,
+    ],
+  );
 
-  return <FleetContext.Provider value={contextValue}>{children}</FleetContext.Provider>;
+  return <FleetContext value={contextValue}>{children}</FleetContext>;
 }
-
-export const useFleet = () => useContext(FleetContext);

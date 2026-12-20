@@ -1,8 +1,7 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { ToastActionsContext, ToastStateContext } from "@/hooks/use-toast";
 
-const ToastContext = createContext(null);
-
-export const ToastProvider = ({ children }) => {
+export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const nextIdRef = useRef(1);
   const timersRef = useRef(new Map());
@@ -36,11 +35,11 @@ export const ToastProvider = ({ children }) => {
     };
   }, []);
 
-  return (
-    <ToastContext.Provider value={{ toast, dismiss, toasts }}>
-      {children}
-    </ToastContext.Provider>
-  );
-};
+  const actionsValue = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
 
-export const useToast = () => useContext(ToastContext);
+  return (
+    <ToastActionsContext value={actionsValue}>
+      <ToastStateContext value={toasts}>{children}</ToastStateContext>
+    </ToastActionsContext>
+  );
+}

@@ -4,7 +4,8 @@ import { NumberOdometer } from "./numberOdometer";
 import { HoldToConfirmButton } from "./holdToConfirmButton";
 import { SwipeActionRow } from "./swipeActionRow";
 import { Toaster } from "./toaster";
-import { ToastProvider, useToast } from "@/hooks/use-toast";
+import { ToastProvider } from "@/hooks/ToastProvider";
+import { useToast } from "@/hooks/use-toast";
 import { PALETTES, TEXTURES, isValidPalette, isValidTexture } from "../util/themes";
 
 afterEach(() => {

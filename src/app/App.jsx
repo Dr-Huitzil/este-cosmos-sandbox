@@ -1,10 +1,9 @@
-import React, { useMemo } from "react";
-
+import { useMemo } from "react";
 import { initializeFirebase, FirebaseProvider } from "@/firebase";
-import { ToastProvider } from "@/hooks/use-toast";
+import { ToastProvider } from "@/hooks/ToastProvider";
 import { Toaster } from "@/ui/toaster";
-import { ProviderStack } from "../contexts/ProviderStack";
-import EsteCosmosWindow from "../EsteCosmos/esteCosmos";
+import { ProviderStack } from "@/contexts/ProviderStack";
+import EsteCosmosWindow from "@/EsteCosmos/esteCosmos";
 
 function App() {
   const sdk = useMemo(() => initializeFirebase(), []);

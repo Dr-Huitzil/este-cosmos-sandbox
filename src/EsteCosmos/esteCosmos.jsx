@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, useMemo } from "react";
 import {
   Rocket,
   Zap,
@@ -7,122 +7,86 @@ import {
   Settings,
   LayoutDashboard,
   Plus,
-  Wrench,
   Moon,
   Sun,
   Loader2,
-  Gauge,
 } from "lucide-react";
-import { AuthScreen } from "./views/authScreen";
-import { NavItem, MobileNavItem } from "./components/navItem";
-import { DashboardView } from "./views/dashboardView";
-import { LogsView } from "./views/logsView";
-import { AnalyticsView } from "./views/analyticsView";
-import { SettingsView } from "./views/settingsView";
-import { VehicleModal } from "./modals/vehicleModal";
-import { FuelLogModal } from "./modals/fuelLogModal";
-import { ServiceLogModal } from "./modals/serviceLogModal";
-import { TireLogModal } from "./modals/tireLogModal";
-import { ReclaimModal } from "./modals/reclaimModal";
-import { isSafePhotoURL } from "../util/fuel-utils";
-import { useUI } from "../contexts/UIContext";
+import { AuthScreen } from "@/EsteCosmos/views/authScreen";
+import { DashboardView } from "@/EsteCosmos/views/dashboardView";
+import { NavItem, MobileNavItem } from "@/EsteCosmos/components/navItem";
+import { QuickActionMenu } from "@/EsteCosmos/components/quickActionMenu";
+import { isSafePhotoURL } from "@/util/fuel-utils";
+import { useTheme, useNavigation, useModal } from "@/contexts/ui/contexts";
 import { useUser } from "@/firebase";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { useDismiss } from "@/hooks/useDismiss";
 import styles from "./esteCosmos.module.css";
 
+const LogsView = lazy(() => import("@/EsteCosmos/views/logsView"));
+const AnalyticsView = lazy(() => import("@/EsteCosmos/views/analyticsView"));
+const SettingsView = lazy(() => import("@/EsteCosmos/views/settingsView"));
+
+const MODAL_COMPONENTS = {
+  vehicle: lazy(() => import("@/EsteCosmos/modals/vehicleModal")),
+  fuel: lazy(() => import("@/EsteCosmos/modals/fuelLogModal")),
+  service: lazy(() => import("@/EsteCosmos/modals/serviceLogModal")),
+  tire: lazy(() => import("@/EsteCosmos/modals/tireLogModal")),
+  reclaim: lazy(() => import("@/EsteCosmos/modals/reclaimModal")),
+};
+
+const NAV_ITEMS = [
+  { id: "dashboard", desktopLabel: "HANGAR", mobileLabel: "HUB", Icon: LayoutDashboard },
+  { id: "logs", desktopLabel: "BLACKBOX", mobileLabel: "LOGS", Icon: History },
+  { id: "analytics", desktopLabel: "SYSTEMS", mobileLabel: "STATS", Icon: LineChart },
+  { id: "settings", desktopLabel: "CONSOLE", mobileLabel: "CONFIG", Icon: Settings },
+];
+
+function ViewFallback() {
+  return (
+    <div className={styles.loadingScreen}>
+      <Loader2 className={styles.loadingSpinner} />
+    </div>
+  );
+}
+
 /**
- * FuelTrackerWindow — self-contained React widget for fleet telemetry tracking.
- * This file is intentionally a thin shell: all logic lives in useFuelTracker,
- * all views in their own View files, and all modals in modals/.
+ * EsteCosmosWindow — thin layout shell that routes views and lazy-loads secondary views/modals.
  */
 export default function FuelTrackerWindow() {
-  const {
-    rootRef,
-    currentView,
-    isDarkMode,
-    isNewVehicleOpen,
-    isNewFuelLogOpen,
-    isNewServiceLogOpen,
-    isNewTireLogOpen,
-    isNewReclaimOpen,
-    isMobileFabOpen,
-    editingVehicle,
-    editingFuelLog,
-    editingServiceLog,
-    editingTireLog,
-    editingReclaim,
-    navToDashboard,
-    navToLogs,
-    navToAnalytics,
-    navToSettings,
-    handleToggleFab,
-    handleOpenFuelLog,
-    fabOpenFuel,
-    fabOpenService,
-    fabOpenTire,
-    fabOpenReclaim,
-    fabOpenVehicle,
-    toggleTheme,
-  } = useUI();
+  const { isDarkMode, toggleTheme } = useTheme();
+  const { currentView, setCurrentView } = useNavigation();
+  const { activeModal, isFabOpen, openModal, toggleFab, closeFab, openFromFab } = useModal();
   const { user, isUserLoading } = useUser();
-  const [isOnline, setIsOnline] = useState(
-    () => (typeof navigator !== "undefined" ? navigator.onLine : true),
-  );
+  const isOnline = useOnlineStatus();
+
   const [scrolledView, setScrolledView] = useState(null);
   const isScrolled = scrolledView === currentView;
   const viewContainerRef = useRef(null);
   const desktopMenuRef = useRef(null);
   const mobileMenuRef = useRef(null);
+  const menuRefs = useMemo(() => [desktopMenuRef, mobileMenuRef], []);
   const [isMenuRendered, setIsMenuRendered] = useState(false);
 
   // Keep menu mounted briefly during close animation, fully unmounted at rest
   useEffect(() => {
-    if (isMobileFabOpen) {
+    if (isFabOpen) {
       const frame = requestAnimationFrame(() => setIsMenuRendered(true));
       return () => cancelAnimationFrame(frame);
     }
     const timer = window.setTimeout(() => setIsMenuRendered(false), 240);
     return () => window.clearTimeout(timer);
-  }, [isMobileFabOpen]);
+  }, [isFabOpen]);
 
-  useEffect(() => {
-    const goOnline = () => setIsOnline(true);
-    const goOffline = () => setIsOnline(false);
-    window.addEventListener("online", goOnline);
-    window.addEventListener("offline", goOffline);
-    return () => {
-      window.removeEventListener("online", goOnline);
-      window.removeEventListener("offline", goOffline);
-    };
-  }, []);
-
-  // Close quick action menu on Escape or click outside
-  useEffect(() => {
-    if (!isMobileFabOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") handleToggleFab();
-    };
-    const onPointerDown = (e) => {
-      const inDesktop = desktopMenuRef.current?.contains(e.target);
-      const inMobile = mobileMenuRef.current?.contains(e.target);
-      if (!inDesktop && !inMobile) handleToggleFab();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [isMobileFabOpen, handleToggleFab]);
+  useDismiss(isFabOpen, menuRefs, closeFab);
 
   const handleViewScroll = (e) => {
     const next = e.currentTarget.scrollTop > 24 ? currentView : null;
     setScrolledView((prev) => (prev === next ? prev : next));
   };
 
-  // ── Loading / auth guards ────────────────────────────────────────
   if (isUserLoading) {
     return (
-      <div ref={rootRef} className={styles.loadingScreen}>
+      <div className={styles.loadingScreen}>
         <Loader2 className={styles.loadingSpinner} />
         <p className={styles.loadingText}>Syncing Network...</p>
       </div>
@@ -131,15 +95,17 @@ export default function FuelTrackerWindow() {
 
   if (!user) {
     return (
-      <div ref={rootRef} className={styles.window}>
+      <div className={styles.window}>
         <AuthScreen />
       </div>
     );
   }
 
-  // ── Main layout ──────────────────────────────────────────────────
+  const ActiveModalComponent = activeModal ? MODAL_COMPONENTS[activeModal.type] : null;
+  const modalKey = activeModal ? `${activeModal.type}-${activeModal.entry?.id || "new"}` : null;
+
   return (
-    <div ref={rootRef} className={styles.window}>
+    <div className={styles.window}>
       {/* ── Sidebar (desktop) ─────────────────────────────────── */}
       <aside className={styles.sidebar}>
         <div className={styles.sidebarBrand}>
@@ -153,30 +119,15 @@ export default function FuelTrackerWindow() {
         </div>
 
         <nav className={styles.sidebarNav}>
-          <NavItem
-            icon={<LayoutDashboard />}
-            label="HANGAR"
-            active={currentView === "dashboard"}
-            onClick={navToDashboard}
-          />
-          <NavItem
-            icon={<History />}
-            label="BLACKBOX"
-            active={currentView === "logs"}
-            onClick={navToLogs}
-          />
-          <NavItem
-            icon={<LineChart />}
-            label="SYSTEMS"
-            active={currentView === "analytics"}
-            onClick={navToAnalytics}
-          />
-          <NavItem
-            icon={<Settings />}
-            label="CONSOLE"
-            active={currentView === "settings"}
-            onClick={navToSettings}
-          />
+          {NAV_ITEMS.map((item) => (
+            <NavItem
+              key={item.id}
+              icon={<item.Icon />}
+              label={item.desktopLabel}
+              active={currentView === item.id}
+              onClick={() => setCurrentView(item.id)}
+            />
+          ))}
         </nav>
 
         <footer className={styles.sidebarFooter}>
@@ -194,9 +145,7 @@ export default function FuelTrackerWindow() {
             )}
           </div>
           <div className={styles.sidebarUserInfo}>
-            <p className={styles.sidebarUsername}>
-              {user.displayName || "PILOT"}
-            </p>
+            <p className={styles.sidebarUsername}>{user.displayName || "PILOT"}</p>
             <div className={styles.sidebarStatus}>
               <span className={`${styles.statusDot} ${!isOnline ? styles.statusDotOffline : ""}`} />
               <p className={styles.statusText}>{isOnline ? "LINK ACTIVE" : "OFFLINE CACHE"}</p>
@@ -213,15 +162,13 @@ export default function FuelTrackerWindow() {
           </div>
           <div className={styles.topBarActions}>
             <button
+              type="button"
               className={`${styles.retroBtn} ${styles.iconBtn} ${styles.themeBtn}`}
               onClick={toggleTheme}
               aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
               title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
-              <span
-                key={isDarkMode ? "sun" : "moon"}
-                className={styles.themeIconAnim}
-              >
+              <span key={isDarkMode ? "sun" : "moon"} className={styles.themeIconAnim}>
                 {isDarkMode ? (
                   <Sun size={24} className={styles.sunIcon} />
                 ) : (
@@ -231,134 +178,91 @@ export default function FuelTrackerWindow() {
             </button>
             <div ref={desktopMenuRef} className={styles.desktopQuickActions}>
               <button
-                className={`${styles.retroBtn} ${styles.iconBtn} ${isMobileFabOpen ? styles.quickToggleActive : ""}`}
-                onClick={handleToggleFab}
+                type="button"
+                className={`${styles.retroBtn} ${styles.iconBtn} ${
+                  isFabOpen ? styles.quickToggleActive : ""
+                }`}
+                onClick={toggleFab}
                 aria-label="Quick action menu"
-                aria-expanded={isMobileFabOpen}
+                aria-expanded={isFabOpen}
                 title="Quick Action Menu"
               >
                 <Plus
                   size={24}
-                  className={`${styles.plusIcon} ${isMobileFabOpen ? styles.plusIconOpen : ""}`}
+                  className={`${styles.plusIcon} ${isFabOpen ? styles.plusIconOpen : ""}`}
                 />
               </button>
               {isMenuRendered && (
-                <div
-                  className={`${styles.fabMenu} ${styles.desktopMenu} ${isMobileFabOpen ? styles.fabMenuOpen : styles.fabMenuClosed}`}
-                  aria-hidden={!isMobileFabOpen}
-                  inert={!isMobileFabOpen}
-                >
-                  <button className={styles.fabMenuItem} style={{ "--i": 0 }} onClick={fabOpenFuel}>
-                    <Zap size={16} /> LOG FUEL
-                  </button>
-                  <button className={styles.fabMenuItem} style={{ "--i": 1 }} onClick={fabOpenService}>
-                    <Wrench size={16} /> LOG SERVICE
-                  </button>
-                  <button className={styles.fabMenuItem} style={{ "--i": 2 }} onClick={fabOpenTire}>
-                    <Gauge size={16} /> LOG TIRES
-                  </button>
-                  <button className={styles.fabMenuItem} style={{ "--i": 3 }} onClick={fabOpenVehicle}>
-                    <Rocket size={16} /> ENLIST VEHICLE
-                  </button>
-                  <button className={styles.fabMenuItem} style={{ "--i": 4 }} onClick={fabOpenReclaim}>
-                    <span className={styles.fabEmoji}>💰</span> LOG RECLAIM
-                  </button>
-                </div>
+                <QuickActionMenu isOpen={isFabOpen} onSelect={openFromFab} variant="desktop" />
               )}
             </div>
             <button
+              type="button"
               className={`${styles.retroBtn} ${styles.refuelBtn}`}
-              onClick={handleOpenFuelLog}
+              onClick={() => openModal("fuel")}
             >
               <Zap size={16} className={styles.refuelZapIcon} /> REFUEL
             </button>
           </div>
         </header>
 
-        <div
-          ref={viewContainerRef}
-          className={styles.viewContainer}
-          onScroll={handleViewScroll}
-        >
-          {currentView === "dashboard" && <DashboardView />}
-          {currentView === "logs" && <LogsView />}
-          {currentView === "analytics" && <AnalyticsView />}
-          {currentView === "settings" && <SettingsView />}
+        <div ref={viewContainerRef} className={styles.viewContainer} onScroll={handleViewScroll}>
+          <Suspense fallback={<ViewFallback />}>
+            {currentView === "dashboard" && <DashboardView />}
+            {currentView === "logs" && <LogsView />}
+            {currentView === "analytics" && <AnalyticsView />}
+            {currentView === "settings" && <SettingsView />}
+          </Suspense>
         </div>
 
         {/* ── Bottom nav (mobile) ──────────────────────────────── */}
         <nav className={styles.bottomNav}>
-          <MobileNavItem
-            icon={<LayoutDashboard size={24} />}
-            label="HUB"
-            active={currentView === "dashboard"}
-            onClick={navToDashboard}
-          />
-          <MobileNavItem
-            icon={<History size={24} />}
-            label="LOGS"
-            active={currentView === "logs"}
-            onClick={navToLogs}
-          />
+          {NAV_ITEMS.slice(0, 2).map((item) => (
+            <MobileNavItem
+              key={item.id}
+              icon={<item.Icon size={24} />}
+              label={item.mobileLabel}
+              active={currentView === item.id}
+              onClick={() => setCurrentView(item.id)}
+            />
+          ))}
 
           <div ref={mobileMenuRef} className={styles.fabWrap}>
             <button
-              className={`${styles.fab} ${isMobileFabOpen ? styles.fabOpen : ""}`}
-              onClick={handleToggleFab}
+              type="button"
+              className={`${styles.fab} ${isFabOpen ? styles.fabOpen : ""}`}
+              onClick={toggleFab}
               aria-label="Quick action menu"
-              aria-expanded={isMobileFabOpen}
+              aria-expanded={isFabOpen}
             >
               <Plus
                 size={36}
-                className={`${styles.plusIcon} ${isMobileFabOpen ? styles.plusIconOpen : ""}`}
+                className={`${styles.plusIcon} ${isFabOpen ? styles.plusIconOpen : ""}`}
               />
             </button>
             {isMenuRendered && (
-              <div
-                className={`${styles.fabMenu} ${isMobileFabOpen ? styles.fabMenuOpen : styles.fabMenuClosed}`}
-                aria-hidden={!isMobileFabOpen}
-                inert={!isMobileFabOpen}
-              >
-                <button className={styles.fabMenuItem} style={{ "--i": 4 }} onClick={fabOpenFuel}>
-                  <Zap size={16} /> LOG FUEL
-                </button>
-                <button className={styles.fabMenuItem} style={{ "--i": 3 }} onClick={fabOpenService}>
-                  <Wrench size={16} /> LOG SERVICE
-                </button>
-                <button className={styles.fabMenuItem} style={{ "--i": 2 }} onClick={fabOpenTire}>
-                  <Gauge size={16} /> LOG TIRES
-                </button>
-                <button className={styles.fabMenuItem} style={{ "--i": 1 }} onClick={fabOpenVehicle}>
-                  <Rocket size={16} /> ENLIST VEHICLE
-                </button>
-                <button className={styles.fabMenuItem} style={{ "--i": 0 }} onClick={fabOpenReclaim}>
-                  <span className={styles.fabEmoji}>💰</span> LOG RECLAIM
-                </button>
-              </div>
+              <QuickActionMenu isOpen={isFabOpen} onSelect={openFromFab} variant="mobile" />
             )}
           </div>
 
-          <MobileNavItem
-            icon={<LineChart size={24} />}
-            label="STATS"
-            active={currentView === "analytics"}
-            onClick={navToAnalytics}
-          />
-          <MobileNavItem
-            icon={<Settings size={24} />}
-            label="CONFIG"
-            active={currentView === "settings"}
-            onClick={navToSettings}
-          />
+          {NAV_ITEMS.slice(2).map((item) => (
+            <MobileNavItem
+              key={item.id}
+              icon={<item.Icon size={24} />}
+              label={item.mobileLabel}
+              active={currentView === item.id}
+              onClick={() => setCurrentView(item.id)}
+            />
+          ))}
         </nav>
       </main>
 
-      {/* ── Modals ─────────────────────────────────────────────── */}
-      {isNewVehicleOpen && <VehicleModal key={editingVehicle?.id || "new-vehicle"} />}
-      {isNewFuelLogOpen && <FuelLogModal key={editingFuelLog?.id || "new-fuel"} />}
-      {isNewServiceLogOpen && <ServiceLogModal key={editingServiceLog?.id || "new-service"} />}
-      {isNewTireLogOpen && <TireLogModal key={editingTireLog?.id || "new-tire"} />}
-      {isNewReclaimOpen && <ReclaimModal key={editingReclaim?.id || "new-reclaim"} />}
+      {/* ── Lazy Modals ────────────────────────────────────────── */}
+      {ActiveModalComponent && (
+        <Suspense fallback={null}>
+          <ActiveModalComponent key={modalKey} />
+        </Suspense>
+      )}
     </div>
   );
 }

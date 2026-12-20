@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { useToast, useToastState } from "@/hooks/use-toast";
 import styles from "./toaster.module.css";
 
 function ToastGlyph({ isDestructive }) {
@@ -36,7 +36,8 @@ function ToastGlyph({ isDestructive }) {
 }
 
 export function Toaster() {
-  const { toasts, dismiss } = useToast() || { toasts: [], dismiss: () => {} };
+  const toasts = useToastState() || [];
+  const { dismiss } = useToast() || { dismiss: () => {} };
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (toasts.length === 0) return null;
