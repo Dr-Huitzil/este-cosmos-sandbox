@@ -103,8 +103,8 @@
   /* 32 px gutters between cards */
 }
 
-/* Fluid wide layout on desktop — ensures cards are at least 420px wide */
-@media (min-width: 1024px) {
+/* Fluid wide layout on desktop — ensures cards are at least 320px wide */
+@media (min-width: 1168px) {
   .fleetGrid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   }
@@ -123,7 +123,7 @@
 }
 
 /* Switches to a 3-column grid on desktop — tabs span 2 cols, diagnostics takes 1 col */
-@media (min-width: 1024px) {
+@media (min-width: 1168px) {
   .dashboardDetail {
     grid-template-columns: 1fr 1fr 1fr;
   }

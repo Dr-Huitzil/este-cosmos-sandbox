@@ -60,7 +60,7 @@
   flex-shrink: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1168px) {
   .sidebar {
     display: flex;
   }
@@ -257,7 +257,7 @@
   align-items: center;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1168px) {
   .topBarMobileBrand {
     display: none;
   }
@@ -331,7 +331,7 @@
   align-items: center;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1168px) {
   .desktopQuickActions {
     display: flex;
   }
@@ -374,7 +374,7 @@
   padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1168px) {
   .viewContainer {
     padding-bottom: 0;
   }
@@ -465,7 +465,7 @@
   min-height: 5.5rem;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1168px) {
   .bottomNav {
     display: none;
   }
