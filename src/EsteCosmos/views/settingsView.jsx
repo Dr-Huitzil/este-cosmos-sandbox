@@ -8,6 +8,8 @@ import { useDismiss } from "@/hooks/useDismiss";
 import { useFleetBackup } from "@/hooks/useFleetBackup";
 import { isSafePhotoURL } from "@/util/fuel-utils";
 import { PALETTES, TEXTURES } from "@/util/themes";
+import { UNIT_SYSTEMS } from "@/util/units";
+import { DATE_RANGES } from "@/util/constants";
 import { OptionDropdown } from "@/ui/optionDropdown";
 import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
 import styles from "./settingsView.module.css";
@@ -20,9 +22,18 @@ export const SettingsView = memo(function SettingsView() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const { isDarkMode, palette, texture, toggleTheme, setPalette, setTexture } = useTheme();
-  const { handleMigrateMPG, vehicles } = useFleet();
-  const { isTransferring, exportBackup, importBackup } = useFleetBackup({
+  const {
+    isDarkMode,
+    palette,
+    texture,
+    unitSystem,
+    toggleTheme,
+    setPalette,
+    setTexture,
+    setUnitSystem,
+  } = useTheme();
+  const { handleMigrateMPG, vehicles, selectedVehicleId } = useFleet();
+  const { isTransferring, exportBackup, exportCsv, importBackup } = useFleetBackup({
     user,
     firestore,
     vehicles,
@@ -35,6 +46,8 @@ export const SettingsView = memo(function SettingsView() {
   const dropdownRefs = useMemo(() => [paletteMenuRef, textureMenuRef], []);
   const [openDropdown, setOpenDropdown] = useState(null); // "palette" | "texture" | null
   const [isUpdating, setIsUpdating] = useState(false);
+  const [csvDataset, setCsvDataset] = useState("fuel");
+  const [csvRange, setCsvRange] = useState("all");
 
   const closeDropdown = useCallback(() => setOpenDropdown(null), []);
   useDismiss(Boolean(openDropdown), dropdownRefs, closeDropdown);
@@ -82,7 +95,7 @@ export const SettingsView = memo(function SettingsView() {
   return (
     <div className={sharedStyles.viewPad}>
       <h2 className={sharedStyles.viewTitle}>
-        APP<span className={sharedStyles.viewTitleSecondary}>CONFIG</span>
+        CONSOLE<span className={sharedStyles.viewTitleSecondary}>CONFIG</span>
       </h2>
 
       <div className={styles.settingsGrid}>
@@ -197,6 +210,25 @@ export const SettingsView = memo(function SettingsView() {
                 />
               )}
             />
+
+            <div className={styles.filterRow}>
+              <div className={styles.filterHeader}>
+                <p className={styles.themeLabel}>UNIT SYSTEM</p>
+                <p className={styles.themeSubLabel}>Display Units (Stored canonically)</p>
+              </div>
+              <select
+                aria-label="Unit system"
+                value={unitSystem}
+                onChange={(e) => setUnitSystem(e.target.value)}
+                className={styles.csvSelect}
+              >
+                {UNIT_SYSTEMS.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.label} ({u.description})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -204,9 +236,10 @@ export const SettingsView = memo(function SettingsView() {
         <div
           className={`${sharedStyles.retroCard} ${styles.settingsCard} ${styles.settingsCardThird}`}
         >
-          <h3 className={styles.settingsCardTitle}>DATA BACKUP</h3>
+          <h3 className={styles.settingsCardTitle}>DATA BACKUP & EXPORT</h3>
           <p className={styles.cardDesc}>
-            Export all vehicles and logs as versioned JSON, or restore from a previous backup.
+            Export or restore full validated JSON backups, or export filtered CSV sheets for taxes
+            and Berry Reclaim reporting.
           </p>
           <div className={styles.backupActions}>
             <button
@@ -233,6 +266,45 @@ export const SettingsView = memo(function SettingsView() {
               aria-label="Import JSON backup file"
               onChange={importBackup}
             />
+          </div>
+          <div className={styles.csvExportRow}>
+            <select
+              aria-label="CSV dataset"
+              value={csvDataset}
+              onChange={(e) => setCsvDataset(e.target.value)}
+              className={styles.csvSelect}
+            >
+              <option value="fuel">FUEL LOGS</option>
+              <option value="service">SERVICE LOGS</option>
+              <option value="reclaim">BERRY RECLAIM</option>
+              <option value="tires">TIRE PRESSURE</option>
+            </select>
+            <select
+              aria-label="CSV date range"
+              value={csvRange}
+              onChange={(e) => setCsvRange(e.target.value)}
+              className={styles.csvSelect}
+            >
+              {DATE_RANGES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={isTransferring || !selectedVehicleId}
+              onClick={() =>
+                exportCsv({
+                  vehicleId: selectedVehicleId,
+                  dataset: csvDataset,
+                  range: csvRange,
+                })
+              }
+              className={`${sharedStyles.retroBtn} ${styles.backupBtn}`}
+            >
+              EXPORT CSV
+            </button>
           </div>
         </div>
 

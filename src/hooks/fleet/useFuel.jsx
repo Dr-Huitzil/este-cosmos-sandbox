@@ -1,11 +1,12 @@
 import { useMemo, useEffect, useRef, useCallback } from "react";
 import { doc, writeBatch } from "firebase/firestore";
-import { calculateMPG, sortFuelEntries } from "@/util/fuel-utils";
+import { calculateAverageMPG, calculateMPG, sortFuelEntries } from "@/util/fuel-utils";
+import { updateDocumentNonBlocking } from "@/firebase";
 import { useVehicleSubcollection } from "./useVehicleSubcollection";
 
 const MAX_BATCH_WRITES = 500;
 const FUEL_MESSAGES = {
-  added: { title: "LOGGED", description: "Telemetry archived." },
+  added: { title: "LOGGED", description: "Fuel entry saved." },
   updated: { title: "UPDATED", description: "Fuel entry updated." },
   deletedTitle: "ENTRY DELETED",
 };
@@ -48,6 +49,7 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModa
       }
 
       const station = String(fd.get("gasStation") ?? "").trim().slice(0, 100);
+      const notes = String(fd.get("notes") ?? "").trim().slice(0, 500);
       let totalPrice = parseFloat(fd.get("totalPrice"));
       let fuelPrice = parseFloat(fd.get("fuelPrice"));
       if (isNaN(fuelPrice) && !isNaN(totalPrice) && qty > 0) {
@@ -68,11 +70,44 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModa
         fuelPrice: fuelPrice || 0,
         totalPrice: totalPrice || 0,
         gasStation: station,
+        notes,
         isFull: fullFlag,
         mileage,
       };
     },
     [toast],
+  );
+
+  const userId = user?.uid;
+
+  const syncVehicleSummary = useCallback(
+    (nextEntries) => {
+      if (!userId || !firestore || !selectedVehicleId) return;
+      const sorted = sortFuelEntries(nextEntries);
+      const latestOdometer = sorted.length > 0 ? sorted[0].odometer ?? null : null;
+      const averageMpg = calculateAverageMPG(nextEntries);
+      const vehicleRef = doc(firestore, "userProfiles", userId, "vehicles", selectedVehicleId);
+      updateDocumentNonBlocking(vehicleRef, { latestOdometer, averageMpg });
+    },
+    [userId, firestore, selectedVehicleId],
+  );
+
+  const handleFuelMutate = useCallback(
+    ({ action, entryId, entry }) => {
+      const current = fuelEntriesRef.current;
+      let nextEntries = current;
+      if (action === "add") {
+        nextEntries = [...current, { id: "__pending__", ...entry }];
+      } else if (action === "update") {
+        nextEntries = current.map((e) => (e.id === entryId ? { ...e, ...entry } : e));
+      } else if (action === "delete") {
+        nextEntries = current.filter((e) => e.id !== entryId);
+      } else if (action === "restore") {
+        nextEntries = current.some((e) => e.id === entryId) ? current : [...current, entry];
+      }
+      syncVehicleSummary(nextEntries);
+    },
+    [syncVehicleSummary],
   );
 
   const {
@@ -87,6 +122,7 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModa
     selectedVehicleId,
     subcollection: "fuelEntries",
     parseForm: parseFuelForm,
+    onMutate: handleFuelMutate,
     onCloseModal,
     messages: FUEL_MESSAGES,
     getDeleteDescription,
@@ -126,16 +162,17 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, onCloseModa
         }
         await batch.commit();
       }
+      syncVehicleSummary(allEntries);
       toast({ title: "CALIBRATION COMPLETE", description: `Updated ${updates.length} entries.` });
     } catch (err) {
       toast({
         variant: "destructive",
         title: "CALIBRATION FAILED",
-        description: "Neural link interrupted.",
+        description: "Unable to sync calibrated mileage values.",
       });
       console.error(err);
     }
-  }, [user, firestore, selectedVehicleId, fuelEntries, toast]);
+  }, [user, firestore, selectedVehicleId, fuelEntries, syncVehicleSummary, toast]);
 
   return {
     fuelEntries,

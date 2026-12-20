@@ -84,6 +84,35 @@
   width: 100%;
 }
 
+.csvExportRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 3px solid hsl(var(--foreground) / 0.25);
+}
+
+@media (min-width: 560px) {
+  .csvExportRow {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.csvSelect {
+  height: 3rem;
+  padding: 0 0.75rem;
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: 3px solid hsl(var(--foreground));
+  box-shadow: 3px 3px 0px hsl(var(--shadow));
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 .hiddenFileInput {
   display: none;
 }

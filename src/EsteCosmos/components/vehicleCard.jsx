@@ -1,7 +1,8 @@
 import { memo, useMemo, useState } from "react";
 import { Gauge, Zap, Pencil, Trash2, ChevronDown } from "lucide-react";
 import { calculateAverageMPG, sortFuelEntries } from "@/util/fuel-utils";
-import { useModal } from "@/contexts/ui/contexts";
+import { formatDistance, formatEfficiency } from "@/util/units";
+import { useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { NumberOdometer } from "@/ui/numberOdometer";
 import { HoldToConfirmButton } from "@/ui/holdToConfirmButton";
@@ -14,20 +15,28 @@ import starsImg from "@/assets/images/stars.jpg";
  */
 export const VehicleCard = memo(function VehicleCard({ vehicle, entries, onSelect, isActive }) {
   const { openModal } = useModal();
+  const { unitSystem } = useTheme();
   const { handleDeleteVehicle } = useFleet();
   const { isCollapsing, triggerCollapse } = useDeleteCollapse(260);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const actionsId = `vehicle-actions-${vehicle.id}`;
 
-  const latestEntry = useMemo(() => {
-    if (!isActive || entries.length === 0) return null;
-    return sortFuelEntries(entries)[0];
-  }, [entries, isActive]);
+  const latestOdometer = useMemo(() => {
+    if (isActive && entries.length > 0) {
+      return sortFuelEntries(entries)[0]?.odometer ?? null;
+    }
+    return typeof vehicle.latestOdometer === "number" ? vehicle.latestOdometer : null;
+  }, [entries, isActive, vehicle.latestOdometer]);
 
   const avgMileage = useMemo(() => {
-    if (!isActive) return null;
-    return calculateAverageMPG(entries);
-  }, [entries, isActive]);
+    if (isActive && entries.length > 0) {
+      return calculateAverageMPG(entries);
+    }
+    if (vehicle.averageMpg !== undefined && vehicle.averageMpg !== null && vehicle.averageMpg !== "") {
+      return String(vehicle.averageMpg);
+    }
+    return isActive ? "0" : null;
+  }, [entries, isActive, vehicle.averageMpg]);
 
   return (
     <div
@@ -58,11 +67,11 @@ export const VehicleCard = memo(function VehicleCard({ vehicle, entries, onSelec
         <div className={styles.stats}>
           <div className={styles.statItem}>
             <p className={styles.statLabel}>
-              <Gauge size={12} /> ODOMETER
+              <Gauge size={12} /> ODOMETER ({unitSystem === "metric" ? "KM" : "MI"})
             </p>
             <p className={styles.statValue}>
-              {latestEntry ? (
-                <NumberOdometer value={latestEntry.odometer.toLocaleString()} />
+              {latestOdometer !== null ? (
+                <NumberOdometer value={formatDistance(latestOdometer, unitSystem)} />
               ) : (
                 "---"
               )}
@@ -73,7 +82,13 @@ export const VehicleCard = memo(function VehicleCard({ vehicle, entries, onSelec
               <Zap size={12} /> EFFICIENCY
             </p>
             <p className={`${styles.statValue} ${styles.statValuePrimary}`}>
-              {avgMileage !== null ? <NumberOdometer value={`${avgMileage} mpg`} /> : "—"}
+              {avgMileage !== null && Number(avgMileage) > 0 ? (
+                <NumberOdometer value={formatEfficiency(avgMileage, unitSystem, { decimals: 1 })} />
+              ) : avgMileage !== null ? (
+                <NumberOdometer value={`0 ${unitSystem === "metric" ? "km/L" : "mpg"}`} />
+              ) : (
+                "—"
+              )}
             </p>
           </div>
         </div>

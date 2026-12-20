@@ -4,6 +4,12 @@ import { useModal } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useToast } from "@/hooks/use-toast";
 import { useEpaMenu } from "@/hooks/useEpaMenu";
+import {
+  DEFAULT_LOW_TIRE_PSI,
+  DEFAULT_OIL_INTERVAL_MILES,
+  DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
+  FUEL_TYPES,
+} from "@/util/constants";
 import { Modal } from "@/ui/modal";
 
 const EPA_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -233,6 +239,94 @@ export const VehicleModal = memo(function VehicleModal() {
             </div>
           </>
         )}
+
+        <div className={styles.fieldRow}>
+          <div className={styles.fieldGroup}>
+            <label htmlFor="vehicle-oil-interval" className={styles.label}>
+              OIL INTERVAL (MI)
+            </label>
+            <input
+              id="vehicle-oil-interval"
+              name="oilIntervalMiles"
+              type="number"
+              min="500"
+              max="100000"
+              step="500"
+              defaultValue={editingVehicle?.oilIntervalMiles ?? DEFAULT_OIL_INTERVAL_MILES}
+              className={styles.input}
+            />
+          </div>
+          <div className={styles.fieldGroup}>
+            <label htmlFor="vehicle-rotation-interval" className={styles.label}>
+              ROTATION INT. (MI)
+            </label>
+            <input
+              id="vehicle-rotation-interval"
+              name="tireRotationIntervalMiles"
+              type="number"
+              min="500"
+              max="100000"
+              step="500"
+              defaultValue={
+                editingVehicle?.tireRotationIntervalMiles ?? DEFAULT_TIRE_ROTATION_INTERVAL_MILES
+              }
+              className={styles.input}
+            />
+          </div>
+        </div>
+
+        <div className={styles.fieldRow}>
+          <div className={styles.fieldGroup}>
+            <label htmlFor="vehicle-target-psi" className={styles.label}>
+              LOW TIRE ALERT (PSI)
+            </label>
+            <input
+              id="vehicle-target-psi"
+              name="targetPsi"
+              type="number"
+              min="10"
+              max="150"
+              step="0.5"
+              defaultValue={editingVehicle?.targetPsi ?? DEFAULT_LOW_TIRE_PSI}
+              className={styles.input}
+            />
+          </div>
+          <div className={styles.fieldGroup}>
+            <label htmlFor="vehicle-tank-capacity" className={styles.label}>
+              TANK SIZE (GAL)
+            </label>
+            <input
+              id="vehicle-tank-capacity"
+              name="tankCapacity"
+              type="number"
+              min="1"
+              max="500"
+              step="0.1"
+              placeholder="Optional"
+              defaultValue={editingVehicle?.tankCapacity ?? ""}
+              className={styles.input}
+            />
+          </div>
+        </div>
+
+        <div className={styles.fieldGroup}>
+          <label htmlFor="vehicle-fuel-type" className={styles.label}>
+            FUEL TYPE
+          </label>
+          <select
+            id="vehicle-fuel-type"
+            name="fuelType"
+            defaultValue={editingVehicle?.fuelType || ""}
+            className={styles.select}
+          >
+            <option value="">UNSPECIFIED</option>
+            {FUEL_TYPES.map((ft) => (
+              <option key={ft} value={ft}>
+                {ft.toUpperCase()}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}>
           {isEditing ? "SAVE CHANGES" : "COMMISSION VEHICLE"}

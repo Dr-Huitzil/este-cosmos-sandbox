@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
-import { getLocalDateString } from "@/util/fuel-utils";
+import { getLocalDateString, parseLocalDate } from "@/util/fuel-utils";
 import { STORAGE_SCHEMA_VERSION } from "@/util/storage";
+import { buildCsv, validateBackupPayload } from "@/util/backup-validation";
 
 const SUBCOLLECTIONS = [
   "fuelEntries",
@@ -22,8 +23,28 @@ async function commitWritesInChunks(firestore, operations) {
   }
 }
 
+function downloadBlob(content, mimeType, filename) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function inDateRange(dateStr, range) {
+  if (!range || range === "all") return true;
+  const days = parseInt(range, 10);
+  if (!Number.isFinite(days)) return true;
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - days);
+  cutoff.setHours(0, 0, 0, 0);
+  return parseLocalDate(dateStr) >= cutoff;
+}
+
 /**
- * Provides JSON export and batched Firestore import for all user vehicles and subcollections.
+ * Provides validated JSON backup/restore and per-vehicle CSV export.
  */
 export function useFleetBackup({ user, firestore, vehicles, toast }) {
   const [isTransferring, setIsTransferring] = useState(false);
@@ -49,15 +70,11 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
         exportedAt: new Date().toISOString(),
         vehicles: exportedVehicles,
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `este-cosmos-backup-${getLocalDateString()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(
+        JSON.stringify(payload, null, 2),
+        "application/json",
+        `este-cosmos-backup-${getLocalDateString()}.json`,
+      );
       toast({
         title: "EXPORT COMPLETE",
         description: `Exported ${exportedVehicles.length} vehicle(s).`,
@@ -74,6 +91,159 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
     }
   }, [user, firestore, vehicles, toast]);
 
+  const exportCsv = useCallback(
+    async ({ vehicleId, dataset = "fuel", range = "all" }) => {
+      if (!user || !firestore || !vehicleId) {
+        toast({
+          variant: "destructive",
+          title: "NO VEHICLE SELECTED",
+          description: "Select or enlist a vehicle before exporting CSV.",
+        });
+        return;
+      }
+
+      setIsTransferring(true);
+      try {
+        const vehicle = vehicles.find((v) => v.id === vehicleId);
+        const safeName = (vehicle?.name || vehicleId)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+
+        let headers = [];
+        let rows = [];
+
+        if (dataset === "fuel") {
+          const snap = await getDocs(
+            collection(firestore, "userProfiles", user.uid, "vehicles", vehicleId, "fuelEntries"),
+          );
+          headers = [
+            "Date",
+            "Odometer (mi)",
+            "Volume (gal)",
+            "Price/Gal (USD)",
+            "Total Cost (USD)",
+            "Full Tank",
+            "Station",
+            "MPG",
+            "Notes",
+          ];
+          rows = snap.docs
+            .map((d) => d.data())
+            .filter((e) => inDateRange(e.day, range))
+            .sort((a, b) => parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime())
+            .map((e) => [
+              e.day,
+              e.odometer,
+              e.fuelQuantity,
+              e.fuelPrice ?? "",
+              e.totalPrice ?? "",
+              e.isFull ? "Yes" : "No",
+              e.gasStation || "",
+              e.mileage || "",
+              e.notes || "",
+            ]);
+        } else if (dataset === "service") {
+          const snap = await getDocs(
+            collection(
+              firestore,
+              "userProfiles",
+              user.uid,
+              "vehicles",
+              vehicleId,
+              "serviceEntries",
+            ),
+          );
+          headers = [
+            "Date",
+            "Odometer (mi)",
+            "Service Type",
+            "Provider",
+            "Total Cost (USD)",
+            "Reimbursable",
+            "Reimbursement (USD)",
+            "Description",
+          ];
+          rows = snap.docs
+            .map((d) => d.data())
+            .filter((e) => inDateRange(e.date, range))
+            .sort((a, b) => parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime())
+            .map((e) => [
+              e.date,
+              e.odometerReading,
+              e.serviceType || "",
+              e.provider || "",
+              e.totalCost ?? "",
+              e.reimbursable ? "Yes" : "No",
+              e.reimbursementAmount ?? 0,
+              e.description || "",
+            ]);
+        } else if (dataset === "reclaim") {
+          const snap = await getDocs(
+            collection(
+              firestore,
+              "userProfiles",
+              user.uid,
+              "vehicles",
+              vehicleId,
+              "reclaimEntries",
+            ),
+          );
+          headers = ["Date", "Amount (USD)", "Description"];
+          rows = snap.docs
+            .map((d) => d.data())
+            .filter((e) => inDateRange(e.day, range))
+            .sort((a, b) => parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime())
+            .map((e) => [e.day, e.amount ?? "", e.description || ""]);
+        } else if (dataset === "tires") {
+          const snap = await getDocs(
+            collection(
+              firestore,
+              "userProfiles",
+              user.uid,
+              "vehicles",
+              vehicleId,
+              "tirePressureEntries",
+            ),
+          );
+          headers = ["Date", "Front Left (PSI)", "Front Right (PSI)", "Rear Left (PSI)", "Rear Right (PSI)"];
+          rows = snap.docs
+            .map((d) => d.data())
+            .filter((e) => inDateRange(e.date, range))
+            .sort((a, b) => parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime())
+            .map((e) => [
+              String(e.date || "").slice(0, 10),
+              e.frontLeft,
+              e.frontRight,
+              e.rearLeft,
+              e.rearRight,
+            ]);
+        }
+
+        const csv = buildCsv(headers, rows);
+        downloadBlob(
+          csv,
+          "text/csv;charset=utf-8",
+          `este-cosmos-${safeName || "vehicle"}-${dataset}-${range}-${getLocalDateString()}.csv`,
+        );
+        toast({
+          title: "CSV EXPORTED",
+          description: `Exported ${rows.length} ${dataset} row(s).`,
+        });
+      } catch (err) {
+        console.error("[CSV Export]", err);
+        toast({
+          variant: "destructive",
+          title: "CSV EXPORT FAILED",
+          description: "Unable to export CSV file.",
+        });
+      } finally {
+        setIsTransferring(false);
+      }
+    },
+    [user, firestore, vehicles, toast],
+  );
+
   const importBackup = useCallback(
     async (e) => {
       const file = e.target.files?.[0];
@@ -83,58 +253,44 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        if (!parsed || !Array.isArray(parsed.vehicles)) {
-          throw new Error("Invalid backup format.");
-        }
+        const { vehicles: validVehicles, skippedCount } = validateBackupPayload(parsed);
 
         const operations = [];
-        for (const rawVehicle of parsed.vehicles) {
-          if (!rawVehicle?.id) continue;
-          const {
-            fuelEntries = [],
-            serviceEntries = [],
-            tirePressureEntries = [],
-            reclaimEntries = [],
-            ...vehicleDoc
-          } = rawVehicle;
-
+        for (const v of validVehicles) {
           operations.push({
-            ref: doc(firestore, "userProfiles", user.uid, "vehicles", vehicleDoc.id),
-            data: vehicleDoc,
+            ref: doc(firestore, "userProfiles", user.uid, "vehicles", v.id),
+            data: v.data,
           });
-
-          const collections = {
-            fuelEntries,
-            serviceEntries,
-            tirePressureEntries,
-            reclaimEntries,
-          };
-          for (const [subName, items] of Object.entries(collections)) {
-            if (!Array.isArray(items)) continue;
+          for (const [subName, items] of Object.entries(v.subcollections)) {
             for (const item of items) {
-              if (!item?.id) continue;
-              const { id: itemId, ...itemData } = item;
               operations.push({
                 ref: doc(
                   firestore,
                   "userProfiles",
                   user.uid,
                   "vehicles",
-                  vehicleDoc.id,
+                  v.id,
                   subName,
-                  itemId,
+                  item.id,
                 ),
-                data: itemData,
+                data: item.data,
               });
             }
           }
+        }
+
+        if (operations.length === 0) {
+          throw new Error("No valid records found in backup file.");
         }
 
         await commitWritesInChunks(firestore, operations);
 
         toast({
           title: "IMPORT COMPLETE",
-          description: `Synced ${operations.length} record(s) from backup.`,
+          description:
+            skippedCount > 0
+              ? `Synced ${operations.length} record(s). Skipped ${skippedCount} invalid record(s).`
+              : `Synced ${operations.length} record(s) from backup.`,
         });
       } catch (err) {
         console.error("[Import]", err);
@@ -150,5 +306,5 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
     [user, firestore, toast],
   );
 
-  return { isTransferring, exportBackup, importBackup };
+  return { isTransferring, exportBackup, exportCsv, importBackup };
 }

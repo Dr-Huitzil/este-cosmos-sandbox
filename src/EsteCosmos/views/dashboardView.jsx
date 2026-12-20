@@ -16,7 +16,7 @@ import {
   PressureBadge,
   TireHistory,
 } from "@/EsteCosmos/components/diagnosticsPanel";
-import { useNavigation, useModal } from "@/contexts/ui/contexts";
+import { useNavigation, useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useAnalytics } from "@/contexts/useAnalytics";
 import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
@@ -30,11 +30,12 @@ const DASHBOARD_TABS = [
 const EMPTY_ENTRIES = [];
 
 /**
- * Dashboard view — fleet overview, diagnostics sidebar, and tabbed log detail.
+ * Dashboard (Hangar) view — fleet overview, diagnostics sidebar, and compact recent-5 logs.
  */
 export const DashboardView = memo(function DashboardView() {
   const { activeTab, setActiveTab } = useNavigation();
   const { openModal } = useModal();
+  const { unitSystem } = useTheme();
   const {
     vehicles,
     selectedVehicleId,
@@ -44,7 +45,7 @@ export const DashboardView = memo(function DashboardView() {
     sortedTireEntries,
     handleSelectVehicle,
   } = useFleet();
-  const { alerts, oilHealth, thrusterHealth } = useAnalytics();
+  const { alerts, oilHealth, tireHealth, lowTirePsi } = useAnalytics();
 
   const latestTire = sortedTireEntries.length > 0 ? sortedTireEntries[0] : null;
   const activeTabIndex = Math.max(
@@ -62,7 +63,7 @@ export const DashboardView = memo(function DashboardView() {
     <div className={sharedStyles.viewPad}>
       <header className={sharedStyles.viewHeader}>
         <h1 className={sharedStyles.viewTitle}>
-          OPERATIONS<span className={sharedStyles.viewTitleAccent}>HUB</span>
+          HANGAR<span className={sharedStyles.viewTitleAccent}>HUB</span>
         </h1>
       </header>
 
@@ -96,20 +97,38 @@ export const DashboardView = memo(function DashboardView() {
             <PlusCircle size={20} /> ENLIST VEHICLE
           </button>
         </div>
-        <div className={styles.fleetGrid}>
-          {vehicles.map((vehicle) => {
-            const isActive = selectedVehicleId === vehicle.id;
-            return (
-              <VehicleCard
-                key={vehicle.id}
-                vehicle={vehicle}
-                entries={isActive ? sortedFuelEntries : EMPTY_ENTRIES}
-                onSelect={handleSelectVehicle}
-                isActive={isActive}
-              />
-            );
-          })}
-        </div>
+
+        {vehicles.length === 0 ? (
+          <div className={`${sharedStyles.retroCard} ${styles.emptyHangar}`}>
+            <Rocket size={40} className={styles.emptyHangarIcon} />
+            <h3 className={styles.emptyHangarTitle}>NO VEHICLES ENLISTED</h3>
+            <p className={styles.emptyHangarDesc}>
+              Enlist your first vehicle to start tracking fuel, maintenance, tire pressure, and Berry Reclaim.
+            </p>
+            <button
+              type="button"
+              className={`${sharedStyles.retroBtn} ${styles.emptyHangarBtn}`}
+              onClick={() => openModal("vehicle")}
+            >
+              <PlusCircle size={20} /> ENLIST FIRST VEHICLE
+            </button>
+          </div>
+        ) : (
+          <div className={styles.fleetGrid}>
+            {vehicles.map((vehicle) => {
+              const isActive = selectedVehicleId === vehicle.id;
+              return (
+                <VehicleCard
+                  key={vehicle.id}
+                  vehicle={vehicle}
+                  entries={isActive ? sortedFuelEntries : EMPTY_ENTRIES}
+                  onSelect={handleSelectVehicle}
+                  isActive={isActive}
+                />
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {selectedVehicle && (
@@ -152,9 +171,13 @@ export const DashboardView = memo(function DashboardView() {
               ))}
             </div>
 
-            {activeTab === "fuel" && <FuelLogTable entries={sortedFuelEntries} />}
-            {activeTab === "maintenance" && <ServiceLogTable entries={sortedServiceEntries} />}
-            {activeTab === "tires" && <TireHistory entries={sortedTireEntries} />}
+            {activeTab === "fuel" && <FuelLogTable entries={sortedFuelEntries} compact />}
+            {activeTab === "maintenance" && (
+              <ServiceLogTable entries={sortedServiceEntries} compact />
+            )}
+            {activeTab === "tires" && (
+              <TireHistory entries={sortedTireEntries} compact lowPsi={lowTirePsi} />
+            )}
           </div>
 
           <aside className={styles.diagnosticsAside}>
@@ -163,23 +186,43 @@ export const DashboardView = memo(function DashboardView() {
               <div className={styles.diagnosticsBody}>
                 <HealthIndicator label="ENGINE OIL" value={oilHealth} icon={<Atom size={20} />} />
                 <HealthIndicator
-                  label="TIRE HEALTH"
-                  value={thrusterHealth}
+                  label="TIRE ROTATION"
+                  value={tireHealth}
                   icon={<Rocket size={20} />}
                 />
                 <div className={sharedStyles.hullSection}>
                   <h4 className={sharedStyles.hullTitle}>
-                    <Cpu size={16} /> BODY SCAN Telemetry
+                    <Cpu size={16} /> TIRE PRESSURE TELEMETRY
                   </h4>
                   {latestTire ? (
                     <div className={sharedStyles.pressureGrid}>
-                      <PressureBadge label="FRONT LEFT" val={latestTire.frontLeft} />
-                      <PressureBadge label="FRONT RIGHT" val={latestTire.frontRight} />
-                      <PressureBadge label="REAR LEFT" val={latestTire.rearLeft} />
-                      <PressureBadge label="REAR RIGHT" val={latestTire.rearRight} />
+                      <PressureBadge
+                        label="FRONT LEFT"
+                        val={latestTire.frontLeft}
+                        lowPsi={lowTirePsi}
+                        unitSystem={unitSystem}
+                      />
+                      <PressureBadge
+                        label="FRONT RIGHT"
+                        val={latestTire.frontRight}
+                        lowPsi={lowTirePsi}
+                        unitSystem={unitSystem}
+                      />
+                      <PressureBadge
+                        label="REAR LEFT"
+                        val={latestTire.rearLeft}
+                        lowPsi={lowTirePsi}
+                        unitSystem={unitSystem}
+                      />
+                      <PressureBadge
+                        label="REAR RIGHT"
+                        val={latestTire.rearRight}
+                        lowPsi={lowTirePsi}
+                        unitSystem={unitSystem}
+                      />
                     </div>
                   ) : (
-                    <p className={sharedStyles.hullNoData}>No body Data Synced.</p>
+                    <p className={sharedStyles.hullNoData}>No tire pressure data logged.</p>
                   )}
                 </div>
               </div>

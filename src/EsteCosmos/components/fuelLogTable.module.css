@@ -6,10 +6,111 @@
 /* ─── Controls ───────────────────────────────────────────────────────────────── */
 .tableHeaderControls {
   display: flex;
-  justify-content: flex-end;
-  padding-bottom: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
   border-bottom: 2px solid hsl(var(--foreground));
+  background-color: hsl(var(--muted) / 0.45);
   margin: 0;
+}
+
+.toolbarFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 12rem;
+}
+
+.toolbarRight {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-left: auto;
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 9rem;
+  max-width: 16rem;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.5rem;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 0.3rem 0.5rem 0.3rem 1.75rem;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  border: 2px solid hsl(var(--foreground));
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px hsl(var(--shadow));
+}
+
+.searchInput:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.countBadge {
+  font-size: 0.6875rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
+  text-transform: uppercase;
+}
+
+.viewAllFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.625rem 0.75rem;
+  border-top: 2px solid hsl(var(--foreground));
+  background-color: hsl(var(--muted) / 0.35);
+}
+
+.viewAllBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4rem 0.75rem;
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: 2px solid hsl(var(--foreground));
+  box-shadow: 2px 2px 0px hsl(var(--shadow));
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.viewAllBtn:hover {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+}
+
+.noteText {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pageSelectLabel {

@@ -125,7 +125,7 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
                 className={styles.check}
               />
               <label htmlFor="reimbursable" className={styles.label}>
-                REIMBURSABLE
+                REIMBURSABLE (BERRY RECLAIM)
               </label>
             </div>
           </div>
@@ -133,7 +133,7 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
         {reimbursable && (
           <div className={styles.fieldGroup}>
             <label htmlFor="service-reimbursement" className={styles.label}>
-              RECLAIM AMOUNT
+              BERRY RECLAIM AMOUNT ($)
             </label>
             <input
               id="service-reimbursement"
@@ -146,7 +146,7 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
           </div>
         )}
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}>
-          {isEditing ? "SAVE CHANGES" : "LOG REFIT"}
+          {isEditing ? "SAVE CHANGES" : "SAVE SERVICE LOG"}
         </button>
       </form>
     </Modal>

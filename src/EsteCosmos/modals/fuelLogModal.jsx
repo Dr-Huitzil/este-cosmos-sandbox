@@ -111,6 +111,20 @@ export const FuelLogModal = memo(function FuelLogModal() {
             />
           </div>
         </div>
+        <div className={styles.fieldGroup}>
+          <label htmlFor="fuel-notes" className={styles.label}>
+            NOTES
+          </label>
+          <textarea
+            id="fuel-notes"
+            name="notes"
+            rows={2}
+            placeholder="Highway trip, grade, promo discount..."
+            defaultValue={editingFuelLog?.notes || ""}
+            maxLength={500}
+            className={styles.textarea}
+          />
+        </div>
         <div className={styles.checkRow}>
           <input
             id="fullTank"
@@ -125,7 +139,7 @@ export const FuelLogModal = memo(function FuelLogModal() {
           </label>
         </div>
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitPrimary}`}>
-          {isEditing ? "SAVE CHANGES" : "RECORD TELEMETRY"}
+          {isEditing ? "SAVE CHANGES" : "RECORD FUEL LOG"}
         </button>
       </form>
     </Modal>

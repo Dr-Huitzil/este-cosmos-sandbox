@@ -3,7 +3,7 @@ import { parseLocalDate } from "@/util/fuel-utils";
 import { useVehicleSubcollection } from "./useVehicleSubcollection";
 
 const SERVICE_MESSAGES = {
-  added: { title: "ARCHIVED", description: "Refit telemetry confirmed." },
+  added: { title: "LOGGED", description: "Service record saved." },
   updated: { title: "UPDATED", description: "Service record updated." },
   deletedTitle: "RECORD DELETED",
 };

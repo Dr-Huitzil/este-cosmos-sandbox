@@ -6,6 +6,7 @@ import {
   isValidPalette,
   isValidTexture,
 } from "@/util/themes";
+import { isValidUnitSystem } from "@/util/units";
 import { ThemeContext } from "./contexts";
 
 function setThemeWipeOrigin(originEvent) {
@@ -55,6 +56,12 @@ export function ThemeProvider({ children }) {
     if (typeof window === "undefined") return DEFAULT_TEXTURE;
     const saved = localStorage.getItem("texture");
     return isValidTexture(saved) ? saved : DEFAULT_TEXTURE;
+  });
+
+  const [unitSystem, setUnitSystemState] = useState(() => {
+    if (typeof window === "undefined") return "imperial";
+    const saved = localStorage.getItem("unitSystem");
+    return isValidUnitSystem(saved) ? saved : "imperial";
   });
 
   useEffect(() => {
@@ -126,9 +133,24 @@ export function ThemeProvider({ children }) {
     setTextureState(nextTexture);
   }, []);
 
+  const setUnitSystem = useCallback((nextUnitSystem) => {
+    if (!isValidUnitSystem(nextUnitSystem)) return;
+    localStorage.setItem("unitSystem", nextUnitSystem);
+    setUnitSystemState(nextUnitSystem);
+  }, []);
+
   const value = useMemo(
-    () => ({ isDarkMode, palette, texture, toggleTheme, setPalette, setTexture }),
-    [isDarkMode, palette, texture, toggleTheme, setPalette, setTexture],
+    () => ({
+      isDarkMode,
+      palette,
+      texture,
+      unitSystem,
+      toggleTheme,
+      setPalette,
+      setTexture,
+      setUnitSystem,
+    }),
+    [isDarkMode, palette, texture, unitSystem, toggleTheme, setPalette, setTexture, setUnitSystem],
   );
 
   return <ThemeContext value={value}>{children}</ThemeContext>;

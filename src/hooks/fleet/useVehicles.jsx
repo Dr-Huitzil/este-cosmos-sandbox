@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback } from "react";
-import { collection, doc, serverTimestamp } from "firebase/firestore";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { collection, doc, getDocs, serverTimestamp, writeBatch } from "firebase/firestore";
 import {
   useCollection,
   useMemoFirebase,
@@ -7,10 +7,51 @@ import {
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
 } from "@/firebase";
+import {
+  DEFAULT_LOW_TIRE_PSI,
+  DEFAULT_OIL_INTERVAL_MILES,
+  DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
+} from "@/util/constants";
+
+const SUBCOLLECTIONS = [
+  "fuelEntries",
+  "serviceEntries",
+  "tirePressureEntries",
+  "reclaimEntries",
+];
+const MAX_BATCH_WRITES = 500;
+const UNDO_TOAST_DURATION_MS = 5000;
+const CASCADE_DELETE_DELAY_MS = 5500;
+
+async function deleteSubcollectionsForVehicle(firestore, userId, vehicleId) {
+  const refs = [];
+  for (const sub of SUBCOLLECTIONS) {
+    const snap = await getDocs(
+      collection(firestore, "userProfiles", userId, "vehicles", vehicleId, sub),
+    );
+    snap.docs.forEach((d) => refs.push(d.ref));
+  }
+  for (let i = 0; i < refs.length; i += MAX_BATCH_WRITES) {
+    const batch = writeBatch(firestore);
+    for (const ref of refs.slice(i, i + MAX_BATCH_WRITES)) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+}
 
 export function useVehicles({ user, firestore, toast, onCloseModal }) {
   const [selectedId, setSelectedId] = useState(null);
+  const pendingDeletesRef = useRef(new Map());
   const userId = user?.uid;
+
+  useEffect(() => {
+    const timers = pendingDeletesRef.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const vehiclesQuery = useMemoFirebase(() => {
     if (!firestore || !userId) return null;
@@ -37,6 +78,11 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
       const model = String(fd.get("model") ?? "").trim().slice(0, 50);
       const year = parseInt(fd.get("year"), 10);
       const name = String(fd.get("name") ?? "").trim().slice(0, 80);
+      const rawOil = String(fd.get("oilIntervalMiles") ?? "").trim();
+      const rawRotation = String(fd.get("tireRotationIntervalMiles") ?? "").trim();
+      const rawPsi = String(fd.get("targetPsi") ?? "").trim();
+      const rawTank = String(fd.get("tankCapacity") ?? "").trim();
+      const fuelType = String(fd.get("fuelType") ?? "").trim().slice(0, 40);
 
       if (!make || !model) {
         toast({
@@ -54,7 +100,67 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
         });
         return null;
       }
-      return { make, model, year, name: name || `${year} ${make} ${model}` };
+
+      const oilIntervalMiles = rawOil ? parseInt(rawOil, 10) : DEFAULT_OIL_INTERVAL_MILES;
+      if (!Number.isFinite(oilIntervalMiles) || oilIntervalMiles < 500 || oilIntervalMiles > 100_000) {
+        toast({
+          variant: "destructive",
+          title: "Invalid Oil Interval",
+          description: "Oil interval must be between 500 and 100,000 miles.",
+        });
+        return null;
+      }
+
+      const tireRotationIntervalMiles = rawRotation
+        ? parseInt(rawRotation, 10)
+        : DEFAULT_TIRE_ROTATION_INTERVAL_MILES;
+      if (
+        !Number.isFinite(tireRotationIntervalMiles) ||
+        tireRotationIntervalMiles < 500 ||
+        tireRotationIntervalMiles > 100_000
+      ) {
+        toast({
+          variant: "destructive",
+          title: "Invalid Rotation Interval",
+          description: "Tire rotation interval must be between 500 and 100,000 miles.",
+        });
+        return null;
+      }
+
+      const targetPsi = rawPsi ? parseFloat(rawPsi) : DEFAULT_LOW_TIRE_PSI;
+      if (!Number.isFinite(targetPsi) || targetPsi < 10 || targetPsi > 150) {
+        toast({
+          variant: "destructive",
+          title: "Invalid Tire Alert PSI",
+          description: "Low tire PSI threshold must be between 10 and 150.",
+        });
+        return null;
+      }
+
+      let tankCapacity = null;
+      if (rawTank) {
+        tankCapacity = parseFloat(rawTank);
+        if (!Number.isFinite(tankCapacity) || tankCapacity <= 0 || tankCapacity > 500) {
+          toast({
+            variant: "destructive",
+            title: "Invalid Tank Capacity",
+            description: "Tank capacity must be between 0 and 500 gallons.",
+          });
+          return null;
+        }
+      }
+
+      return {
+        make,
+        model,
+        year,
+        name: name || `${year} ${make} ${model}`,
+        oilIntervalMiles,
+        tireRotationIntervalMiles,
+        targetPsi,
+        tankCapacity,
+        fuelType,
+      };
     },
     [toast],
   );
@@ -76,7 +182,7 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
       setSelectedId(vehicleId);
       onCloseModal?.();
       e.currentTarget.reset();
-      toast({ title: "SHIP REGISTERED", description: "Vessel signal locked in." });
+      toast({ title: "VEHICLE REGISTERED", description: "Added to your hangar." });
     },
     [userId, firestore, parseVehicleForm, toast, onCloseModal],
   );
@@ -91,7 +197,7 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
       const vehicleRef = doc(firestore, "userProfiles", userId, "vehicles", vehicleId);
       updateDocumentNonBlocking(vehicleRef, parsed);
       onCloseModal?.();
-      toast({ title: "VESSEL UPDATED", description: "Changes saved." });
+      toast({ title: "VEHICLE UPDATED", description: "Changes saved." });
     },
     [userId, firestore, parseVehicleForm, toast, onCloseModal],
   );
@@ -102,17 +208,41 @@ export function useVehicles({ user, firestore, toast, onCloseModal }) {
       const vehicleRef = doc(firestore, "userProfiles", userId, "vehicles", vehicle.id);
       const { id: _id, ...restoreData } = vehicle;
       void _id;
+
+      // Cancel any prior pending cleanup for this vehicle
+      const existingTimer = pendingDeletesRef.current.get(vehicle.id);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+        pendingDeletesRef.current.delete(vehicle.id);
+      }
+
       deleteDocumentNonBlocking(vehicleRef);
       if (selectedVehicleId === vehicle.id) {
         const next = vehicles.find((v) => v.id !== vehicle.id);
         setSelectedId(next ? next.id : null);
       }
+
+      // Defer subcollection cleanup until after the undo toast expires
+      const timer = setTimeout(() => {
+        pendingDeletesRef.current.delete(vehicle.id);
+        deleteSubcollectionsForVehicle(firestore, userId, vehicle.id).catch((err) => {
+          console.error("[Vehicle Cleanup] Failed to remove subcollections:", err);
+        });
+      }, CASCADE_DELETE_DELAY_MS);
+      pendingDeletesRef.current.set(vehicle.id, timer);
+
       toast({
-        title: "VESSEL REMOVED",
+        title: "VEHICLE REMOVED",
         description: `${vehicle.name || "Vehicle"} removed from hangar.`,
+        duration: UNDO_TOAST_DURATION_MS,
         action: {
           label: "UNDO",
           onClick: () => {
+            const pending = pendingDeletesRef.current.get(vehicle.id);
+            if (pending) {
+              clearTimeout(pending);
+              pendingDeletesRef.current.delete(vehicle.id);
+            }
             setDocumentNonBlocking(vehicleRef, restoreData, { merge: true });
             setSelectedId(vehicle.id);
           },

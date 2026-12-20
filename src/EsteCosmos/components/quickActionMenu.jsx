@@ -7,7 +7,7 @@ const QUICK_ACTIONS = [
   { type: "service", label: "LOG SERVICE", icon: <Wrench size={16} /> },
   { type: "tire", label: "LOG TIRES", icon: <Gauge size={16} /> },
   { type: "vehicle", label: "ENLIST VEHICLE", icon: <Rocket size={16} /> },
-  { type: "reclaim", label: "LOG RECLAIM", icon: <span className={styles.fabEmoji}>💰</span> },
+  { type: "reclaim", label: "BERRY RECLAIM", icon: <span className={styles.fabEmoji}>💰</span> },
 ];
 
 /**

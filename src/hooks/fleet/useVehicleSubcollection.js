@@ -20,6 +20,7 @@ export function useVehicleSubcollection({
   subcollection,
   parseForm,
   onCloseModal,
+  onMutate,
   addDefaults = {},
   messages,
   getDeleteDescription,
@@ -56,11 +57,23 @@ export function useVehicleSubcollection({
         ...parsed,
         createdAt: serverTimestamp(),
       });
+      onMutate?.({ action: "add", entry: { ...extra, ...parsed } });
       onCloseModal?.();
       e.currentTarget.reset();
       toast(messages.added);
     },
-    [userId, firestore, selectedVehicleId, subcollection, parseForm, addDefaults, onCloseModal, toast, messages],
+    [
+      userId,
+      firestore,
+      selectedVehicleId,
+      subcollection,
+      parseForm,
+      addDefaults,
+      onMutate,
+      onCloseModal,
+      toast,
+      messages,
+    ],
   );
 
   const updateEntry = useCallback(
@@ -80,10 +93,11 @@ export function useVehicleSubcollection({
         entryId,
       );
       updateDocumentNonBlocking(docRef, parsed);
+      onMutate?.({ action: "update", entryId, entry: parsed });
       onCloseModal?.();
       toast(messages.updated);
     },
-    [userId, firestore, selectedVehicleId, subcollection, parseForm, onCloseModal, toast, messages],
+    [userId, firestore, selectedVehicleId, subcollection, parseForm, onMutate, onCloseModal, toast, messages],
   );
 
   const deleteEntry = useCallback(
@@ -101,16 +115,20 @@ export function useVehicleSubcollection({
       const { id: _id, ...restoreData } = entry;
       void _id;
       deleteDocumentNonBlocking(docRef);
+      onMutate?.({ action: "delete", entryId: entry.id, entry });
       toast({
         title: messages.deletedTitle,
         description: getDeleteDescription(entry),
         action: {
           label: "UNDO",
-          onClick: () => setDocumentNonBlocking(docRef, restoreData, { merge: true }),
+          onClick: () => {
+            setDocumentNonBlocking(docRef, restoreData, { merge: true });
+            onMutate?.({ action: "restore", entryId: entry.id, entry });
+          },
         },
       });
     },
-    [userId, firestore, selectedVehicleId, subcollection, toast, messages, getDeleteDescription],
+    [userId, firestore, selectedVehicleId, subcollection, onMutate, toast, messages, getDeleteDescription],
   );
 
   return { entries, addEntry, updateEntry, deleteEntry };

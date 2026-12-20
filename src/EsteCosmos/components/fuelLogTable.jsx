@@ -2,38 +2,65 @@ import { memo, useMemo, useState } from "react";
 import { MapPin, Zap } from "lucide-react";
 import { format } from "date-fns";
 import { formatCurrency, calculateMPG, parseLocalDate } from "@/util/fuel-utils";
-import { useModal } from "@/contexts/ui/contexts";
+import { formatDistance, formatEfficiency, formatVolume } from "@/util/units";
+import { useModal, useNavigation, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { SwipeActionRow } from "@/ui/swipeActionRow";
-import { PageSizeSelect, RowActions, EmptyState } from "@/ui/tableControls";
+import { TableToolbar, ViewAllFooter, RowActions, EmptyState } from "@/ui/tableControls";
 import { useDeleteCollapse } from "@/hooks/use-delete-collapse";
 import styles from "./fuelLogTable.module.css";
 
+const TANK_FILTER_OPTIONS = [
+  { value: "all", label: "ALL FILLS" },
+  { value: "full", label: "FULL TANK" },
+  { value: "partial", label: "PARTIAL" },
+];
+
 /**
  * Render a table of pre-sorted fuel log entries with edit and delete actions.
+ * Compact mode shows the 5 most recent entries for the Dashboard overview.
  */
-export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
+export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact = false }) {
   const { openModal } = useModal();
+  const { setCurrentView } = useNavigation();
+  const { unitSystem } = useTheme();
   const { handleDeleteFuelLog } = useFleet();
   const { isCollapsing, triggerCollapse } = useDeleteCollapse(240);
-  const [pageSize, setPageSize] = useState("5");
+  const [pageSize, setPageSize] = useState("10");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [tankFilter, setTankFilter] = useState("all");
+
+  const filteredEntries = useMemo(() => {
+    if (compact) return entries;
+    const query = searchQuery.trim().toLowerCase();
+    return entries.filter((entry) => {
+      if (tankFilter === "full" && !entry.isFull) return false;
+      if (tankFilter === "partial" && entry.isFull) return false;
+      if (!query) return true;
+      const haystack = `${entry.day || ""} ${entry.gasStation || ""} ${entry.notes || ""}`.toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [entries, compact, searchQuery, tankFilter]);
 
   const displayedRows = useMemo(() => {
-    const slice = pageSize === "all" ? entries : entries.slice(0, parseInt(pageSize, 10));
-    // Compute MPG once per displayed entry instead of once for mobile and once for desktop
+    const slice = compact
+      ? filteredEntries.slice(0, 5)
+      : pageSize === "all"
+        ? filteredEntries
+        : filteredEntries.slice(0, parseInt(pageSize, 10));
     return slice.map((entry) => ({
       entry,
       mpg: calculateMPG(entry, entries),
       localDate: parseLocalDate(entry.day),
     }));
-  }, [entries, pageSize]);
+  }, [filteredEntries, entries, compact, pageSize]);
 
   if (entries.length === 0) {
     return (
       <EmptyState
         icon={<Zap className={styles.emptyIcon} />}
-        title="NO TELEMETRY"
-        subtitle="Initialize reactor logging"
+        title="NO FUEL LOGS"
+        subtitle="Record your first fill-up to start tracking efficiency"
         classNames={styles}
       />
     );
@@ -41,109 +68,152 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [] }) {
 
   return (
     <div className={styles.tableWrapper}>
-      <PageSizeSelect value={pageSize} onChange={(e) => setPageSize(e.target.value)} />
-      <div className={styles.mobileList}>
-        {displayedRows.map(({ entry, mpg, localDate }) => (
-          <SwipeActionRow
-            key={entry.id}
-            editLabel={`Edit fuel log ${entry.day}`}
-            deleteLabel={`Delete fuel log ${entry.day}`}
-            isCollapsing={isCollapsing(entry.id)}
-            onEdit={() => openModal("fuel", entry)}
-            onDelete={() => triggerCollapse(entry.id, () => handleDeleteFuelLog(entry))}
-          >
-            <div className={styles.mobileLeft}>
-              <span className={styles.mobilePrimary}>{format(localDate, "MMM dd, yy")}</span>
-              <span className={styles.mobileSub}>
-                {entry.gasStation ? (
-                  <>
-                    <MapPin size={10} /> {entry.gasStation}
-                  </>
-                ) : entry.isFull ? (
-                  "FULL TANK"
-                ) : (
-                  "PARTIAL"
-                )}
-              </span>
-            </div>
-            <div className={styles.mobileRight}>
-              <div className={styles.mobileTopMeta}>
-                <span className={styles.tdPrice}>{formatCurrency(entry.totalPrice)}</span>
-                {mpg > 0 ? (
-                  <span className={styles.effBadge}>{mpg} mpg</span>
-                ) : (
-                  <span className={styles.partialLabel}>{entry.isFull ? "FULL" : "PART"}</span>
-                )}
-              </div>
-              <span className={styles.mobileStats}>
-                {entry.odometer?.toLocaleString()} mi · {entry.fuelQuantity}g
-              </span>
-            </div>
-          </SwipeActionRow>
-        ))}
-      </div>
-      <table className={styles.table}>
-        <thead>
-          <tr className={styles.headerRow}>
-            <th className={styles.th}>FUEL STATION</th>
-            <th className={styles.th}>ODO</th>
-            <th className={styles.th}>VOL</th>
-            <th className={styles.th}>CR</th>
-            <th className={`${styles.th} ${styles.thRight}`}>EFF</th>
-            <th className={`${styles.th} ${styles.thRight}`}>ACTIONS</th>
-          </tr>
-        </thead>
-        <tbody>
-          {displayedRows.map(({ entry, mpg, localDate }) => (
-            <tr
-              key={entry.id}
-              className={`${styles.row} ${isCollapsing(entry.id) ? styles.rowCollapsing : ""}`}
-            >
-              <td className={styles.td} data-label="DATE / STATION">
-                <div className={styles.cellStack}>
-                  <span className={styles.cellPrimary}>{format(localDate, "MMM dd, yyyy")}</span>
-                  {entry.gasStation && (
-                    <span className={styles.cellSecondary}>
-                      <MapPin size={10} /> {entry.gasStation}
-                    </span>
-                  )}
-                </div>
-              </td>
-              <td className={`${styles.td} ${styles.tdMono}`} data-label="ODO">
-                {entry.odometer?.toLocaleString()}
-              </td>
-              <td className={styles.td} data-label="VOL">
-                {entry.fuelQuantity}
-              </td>
-              <td className={`${styles.td} ${styles.tdPrice}`} data-label="COST">
-                {formatCurrency(entry.totalPrice)}
-              </td>
-              <td className={`${styles.td} ${styles.tdRight}`} data-label="EFF">
-                {mpg > 0 ? (
-                  <span className={styles.effBadge}>{mpg} mpg</span>
-                ) : (
-                  <span className={styles.partialLabel}>
-                    {entry.isFull ? "FULL TANK" : "PARTIAL"}
+      {!compact && (
+        <TableToolbar
+          searchValue={searchQuery}
+          onSearchChange={(e) => setSearchQuery(e.target.value)}
+          searchPlaceholder="Search station, notes, date..."
+          searchLabel="Search fuel logs"
+          filterValue={tankFilter}
+          onFilterChange={(e) => setTankFilter(e.target.value)}
+          filterOptions={TANK_FILTER_OPTIONS}
+          filterLabel="Filter fuel logs by tank fill type"
+          pageSize={pageSize}
+          onPageSizeChange={(e) => setPageSize(e.target.value)}
+          totalCount={entries.length}
+          filteredCount={filteredEntries.length}
+        />
+      )}
+      {displayedRows.length === 0 ? (
+        <EmptyState
+          icon={<Zap className={styles.emptyIcon} />}
+          title="NO MATCHES"
+          subtitle="Try adjusting your search or filter"
+          classNames={styles}
+        />
+      ) : (
+        <>
+          <div className={styles.mobileList}>
+            {displayedRows.map(({ entry, mpg, localDate }) => (
+              <SwipeActionRow
+                key={entry.id}
+                editLabel={`Edit fuel log ${entry.day}`}
+                deleteLabel={`Delete fuel log ${entry.day}`}
+                isCollapsing={isCollapsing(entry.id)}
+                onEdit={() => openModal("fuel", entry)}
+                onDelete={() => triggerCollapse(entry.id, () => handleDeleteFuelLog(entry))}
+              >
+                <div className={styles.mobileLeft}>
+                  <span className={styles.mobilePrimary}>{format(localDate, "MMM dd, yy")}</span>
+                  <span className={styles.mobileSub}>
+                    {entry.gasStation ? (
+                      <>
+                        <MapPin size={10} /> {entry.gasStation}
+                      </>
+                    ) : entry.isFull ? (
+                      "FULL TANK"
+                    ) : (
+                      "PARTIAL"
+                    )}
                   </span>
-                )}
-              </td>
-              <td className={`${styles.td} ${styles.tdRight}`} data-label="ACTIONS">
-                <RowActions
-                  editLabel={`Edit fuel log ${entry.day}`}
-                  deleteLabel={`Delete fuel log ${entry.day}`}
-                  editTitle="Edit fuel log"
-                  deleteTitle="Delete fuel log"
-                  rowClassName={styles.rowActions}
-                  btnClassName={styles.rowActionBtn}
-                  dangerClassName={styles.rowActionDanger}
-                  onEdit={() => openModal("fuel", entry)}
-                  onDelete={() => triggerCollapse(entry.id, () => handleDeleteFuelLog(entry))}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  {entry.notes && <span className={styles.noteText}>{entry.notes}</span>}
+                </div>
+                <div className={styles.mobileRight}>
+                  <div className={styles.mobileTopMeta}>
+                    <span className={styles.tdPrice}>{formatCurrency(entry.totalPrice)}</span>
+                    {mpg > 0 ? (
+                      <span className={styles.effBadge}>{formatEfficiency(mpg, unitSystem)}</span>
+                    ) : (
+                      <span className={styles.partialLabel}>{entry.isFull ? "FULL" : "PART"}</span>
+                    )}
+                  </div>
+                  <span className={styles.mobileStats}>
+                    {formatDistance(entry.odometer, unitSystem)}{" "}
+                    {unitSystem === "metric" ? "km" : "mi"} ·{" "}
+                    {formatVolume(entry.fuelQuantity, unitSystem)}
+                  </span>
+                </div>
+              </SwipeActionRow>
+            ))}
+          </div>
+          <table className={styles.table}>
+            <thead>
+              <tr className={styles.headerRow}>
+                <th className={styles.th}>DATE / STATION</th>
+                <th className={styles.th}>ODO ({unitSystem === "metric" ? "KM" : "MI"})</th>
+                <th className={styles.th}>VOL ({unitSystem === "metric" ? "L" : "GAL"})</th>
+                <th className={styles.th}>COST</th>
+                <th className={`${styles.th} ${styles.thRight}`}>EFF</th>
+                <th className={`${styles.th} ${styles.thRight}`}>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {displayedRows.map(({ entry, mpg, localDate }) => (
+                <tr
+                  key={entry.id}
+                  className={`${styles.row} ${isCollapsing(entry.id) ? styles.rowCollapsing : ""}`}
+                >
+                  <td className={styles.td} data-label="DATE / STATION">
+                    <div className={styles.cellStack}>
+                      <span className={styles.cellPrimary}>
+                        {format(localDate, "MMM dd, yyyy")}
+                      </span>
+                      {entry.gasStation && (
+                        <span className={styles.cellSecondary}>
+                          <MapPin size={10} /> {entry.gasStation}
+                        </span>
+                      )}
+                      {entry.notes && (
+                        <span className={styles.noteText} title={entry.notes}>
+                          {entry.notes}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className={`${styles.td} ${styles.tdMono}`} data-label="ODO">
+                    {formatDistance(entry.odometer, unitSystem)}
+                  </td>
+                  <td className={styles.td} data-label="VOL">
+                    {formatVolume(entry.fuelQuantity, unitSystem)}
+                  </td>
+                  <td className={`${styles.td} ${styles.tdPrice}`} data-label="COST">
+                    {formatCurrency(entry.totalPrice)}
+                  </td>
+                  <td className={`${styles.td} ${styles.tdRight}`} data-label="EFF">
+                    {mpg > 0 ? (
+                      <span className={styles.effBadge}>{formatEfficiency(mpg, unitSystem)}</span>
+                    ) : (
+                      <span className={styles.partialLabel}>
+                        {entry.isFull ? "FULL TANK" : "PARTIAL"}
+                      </span>
+                    )}
+                  </td>
+                  <td className={`${styles.td} ${styles.tdRight}`} data-label="ACTIONS">
+                    <RowActions
+                      editLabel={`Edit fuel log ${entry.day}`}
+                      deleteLabel={`Delete fuel log ${entry.day}`}
+                      editTitle="Edit fuel log"
+                      deleteTitle="Delete fuel log"
+                      rowClassName={styles.rowActions}
+                      btnClassName={styles.rowActionBtn}
+                      dangerClassName={styles.rowActionDanger}
+                      onEdit={() => openModal("fuel", entry)}
+                      onDelete={() => triggerCollapse(entry.id, () => handleDeleteFuelLog(entry))}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      {compact && (
+        <ViewAllFooter
+          totalCount={entries.length}
+          shownCount={5}
+          onClick={() => setCurrentView("logs")}
+        />
+      )}
     </div>
   );
 });

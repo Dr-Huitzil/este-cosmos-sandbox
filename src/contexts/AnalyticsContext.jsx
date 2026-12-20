@@ -1,7 +1,11 @@
 import { useState, useMemo, useCallback } from "react";
 import { useFleet } from "./useFleet";
 import { calculateHealth, calculateMPG, parseLocalDate } from "@/util/fuel-utils";
-import { LOW_TIRE_PSI } from "@/util/constants";
+import {
+  DEFAULT_LOW_TIRE_PSI,
+  DEFAULT_OIL_INTERVAL_MILES,
+  DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
+} from "@/util/constants";
 import { AnalyticsContext } from "./useAnalytics";
 
 const shortDateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -30,17 +34,28 @@ export function AnalyticsProvider({ children }) {
     sortedTireEntries,
   } = useFleet();
 
-  const [analyticsRange, setAnalyticsRange] = useState("14");
+  const [analyticsRange, setAnalyticsRange] = useState("30");
   const handleChangeRange = useCallback((e) => setAnalyticsRange(e.target.value), []);
 
+  const oilIntervalMiles = selectedVehicle?.oilIntervalMiles || DEFAULT_OIL_INTERVAL_MILES;
+  const tireRotationIntervalMiles =
+    selectedVehicle?.tireRotationIntervalMiles || DEFAULT_TIRE_ROTATION_INTERVAL_MILES;
+  const lowTirePsi = selectedVehicle?.targetPsi || DEFAULT_LOW_TIRE_PSI;
+
   const oilHealth = useMemo(
-    () => calculateHealth(sortedServiceEntries, "Oil Change", 5000, sortedFuelEntries),
-    [sortedServiceEntries, sortedFuelEntries],
+    () => calculateHealth(sortedServiceEntries, "Oil Change", oilIntervalMiles, sortedFuelEntries),
+    [sortedServiceEntries, oilIntervalMiles, sortedFuelEntries],
   );
 
-  const thrusterHealth = useMemo(
-    () => calculateHealth(sortedServiceEntries, "Tire Rotation", 7500, sortedFuelEntries),
-    [sortedServiceEntries, sortedFuelEntries],
+  const tireHealth = useMemo(
+    () =>
+      calculateHealth(
+        sortedServiceEntries,
+        "Tire Rotation",
+        tireRotationIntervalMiles,
+        sortedFuelEntries,
+      ),
+    [sortedServiceEntries, tireRotationIntervalMiles, sortedFuelEntries],
   );
 
   const alerts = useMemo(() => {
@@ -50,8 +65,8 @@ export function AnalyticsProvider({ children }) {
     if (oilHealth < 20) {
       list.push({
         id: "oil",
-        title: oilHealth <= 0 ? "CRITICAL: ENGINE FAILURE" : "WARNING: LOW ENGINE INTEGRITY",
-        description: `Engine health at ${oilHealth}%. Immediate service required.`,
+        title: oilHealth <= 0 ? "OIL CHANGE OVERDUE" : "LOW OIL HEALTH",
+        description: `Engine oil health at ${oilHealth}% (${oilIntervalMiles.toLocaleString()} mi interval). Schedule service soon.`,
         variant: oilHealth <= 0 ? "destructive" : "warning",
       });
     }
@@ -59,22 +74,22 @@ export function AnalyticsProvider({ children }) {
     if (sortedTireEntries.length >= 1) {
       const latest = sortedTireEntries[0];
       const lowTires = [
-        { name: "PF", val: latest.frontLeft },
-        { name: "SF", val: latest.frontRight },
-        { name: "PA", val: latest.rearLeft },
-        { name: "SA", val: latest.rearRight },
-      ].filter((p) => p.val < LOW_TIRE_PSI);
+        { name: "FL", val: latest.frontLeft },
+        { name: "FR", val: latest.frontRight },
+        { name: "RL", val: latest.rearLeft },
+        { name: "RR", val: latest.rearRight },
+      ].filter((p) => p.val < lowTirePsi);
       if (lowTires.length > 0) {
         list.push({
-          id: "tire-leak",
-          title: "TIRE LEAK DETECTED",
-          description: `Low pressure detected in: ${lowTires.map((t) => t.name).join(", ")}.`,
+          id: "tire-pressure",
+          title: "LOW TIRE PRESSURE",
+          description: `Below ${lowTirePsi} PSI threshold: ${lowTires.map((t) => `${t.name} (${t.val})`).join(", ")}.`,
           variant: "destructive",
         });
       }
     }
     return list;
-  }, [selectedVehicle, oilHealth, sortedTireEntries]);
+  }, [selectedVehicle, oilHealth, oilIntervalMiles, sortedTireEntries, lowTirePsi]);
 
   const filteredFuel = useMemo(
     () => filterByRange(fuelEntries, "day", analyticsRange),
@@ -92,14 +107,14 @@ export function AnalyticsProvider({ children }) {
   );
 
   const fuelEfficiencyData = useMemo(() => {
-    // Pass full fuelEntries so calculateMPG can walk back to the prior full fill-up
+    // Always compute dynamically against full fuelEntries so backdated edits reflect immediately
     const sorted = [...filteredFuel].sort(
       (a, b) => parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime(),
     );
     return sorted
       .map((e) => ({
         entry: e,
-        mpg: e.mileage > 0 ? e.mileage : calculateMPG(e, fuelEntries),
+        mpg: calculateMPG(e, fuelEntries),
       }))
       .filter(({ mpg }) => mpg > 0)
       .map(({ entry: e, mpg }) => ({
@@ -108,28 +123,81 @@ export function AnalyticsProvider({ children }) {
       }));
   }, [filteredFuel, fuelEntries]);
 
+  const priceTrendData = useMemo(() => {
+    const sorted = [...filteredFuel].sort(
+      (a, b) => parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime(),
+    );
+    return sorted
+      .map((e) => {
+        const ppg =
+          e.fuelPrice > 0
+            ? e.fuelPrice
+            : e.totalPrice > 0 && e.fuelQuantity > 0
+              ? Number((e.totalPrice / e.fuelQuantity).toFixed(3))
+              : 0;
+        return {
+          date: shortDateFormatter.format(parseLocalDate(e.day)),
+          pricePerGallon: ppg,
+        };
+      })
+      .filter((d) => d.pricePerGallon > 0);
+  }, [filteredFuel]);
+
   const maintenanceSpendData = useMemo(() => {
     const categories = {};
     filteredService.forEach((s) => {
-      categories[s.serviceType] = (categories[s.serviceType] || 0) + s.totalCost;
+      categories[s.serviceType] = (categories[s.serviceType] || 0) + (s.totalCost || 0);
     });
     return Object.entries(categories).map(([name, value]) => ({ name, value }));
   }, [filteredService]);
 
   const reimbursementStats = useMemo(() => {
-    const total = filteredFuel.reduce((sum, f) => sum + (f.totalPrice || 0), 0);
-    const reimbursed = filteredReclaim.reduce((sum, r) => sum + (r.amount || 0), 0);
-    return { total, reimbursed, net: total - reimbursed };
-  }, [filteredFuel, filteredReclaim]);
+    const fuelTotal = filteredFuel.reduce((sum, f) => sum + (f.totalPrice || 0), 0);
+    const serviceTotal = filteredService.reduce((sum, s) => sum + (s.totalCost || 0), 0);
+    const serviceReimbursed = filteredService.reduce(
+      (sum, s) => sum + (s.reimbursable ? s.reimbursementAmount || 0 : 0),
+      0,
+    );
+    const berryReclaim = filteredReclaim.reduce((sum, r) => sum + (r.amount || 0), 0);
+    const grossTotal = fuelTotal + serviceTotal;
+    const reimbursed = berryReclaim + serviceReimbursed;
+    const net = grossTotal - reimbursed;
+
+    const odometers = [
+      ...filteredFuel.map((f) => f.odometer),
+      ...filteredService.map((s) => s.odometerReading),
+    ].filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 0);
+
+    const distanceDriven =
+      odometers.length >= 2 ? Math.max(...odometers) - Math.min(...odometers) : 0;
+    const costPerMile = distanceDriven > 0 ? net / distanceDriven : 0;
+
+    return {
+      total: fuelTotal,
+      fuelTotal,
+      serviceTotal,
+      grossTotal,
+      berryReclaim,
+      serviceReimbursed,
+      reimbursed,
+      net,
+      distanceDriven,
+      costPerMile,
+    };
+  }, [filteredFuel, filteredService, filteredReclaim]);
 
   const contextValue = useMemo(
     () => ({
       analyticsRange,
       handleChangeRange,
       oilHealth,
-      thrusterHealth,
+      tireHealth,
+      oilIntervalMiles,
+      tireRotationIntervalMiles,
+      lowTirePsi,
       alerts,
       fuelEfficiencyData,
+      priceTrendData,
       maintenanceSpendData,
       reimbursementStats,
     }),
@@ -137,9 +205,13 @@ export function AnalyticsProvider({ children }) {
       analyticsRange,
       handleChangeRange,
       oilHealth,
-      thrusterHealth,
+      tireHealth,
+      oilIntervalMiles,
+      tireRotationIntervalMiles,
+      lowTirePsi,
       alerts,
       fuelEfficiencyData,
+      priceTrendData,
       maintenanceSpendData,
       reimbursementStats,
     ],

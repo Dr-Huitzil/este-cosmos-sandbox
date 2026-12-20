@@ -2,6 +2,7 @@ import { memo } from "react";
 import styles from "@/EsteCosmos/esteCosmos.module.css";
 import { useModal } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
+import { getLocalDateString } from "@/util/fuel-utils";
 import { Modal } from "@/ui/modal";
 
 const TIRE_FIELDS = [
@@ -20,6 +21,9 @@ export const TireLogModal = memo(function TireLogModal() {
 
   const editingTireLog = activeModal?.type === "tire" ? activeModal.entry : null;
   const isEditing = Boolean(editingTireLog);
+  const defaultDate = editingTireLog?.date
+    ? String(editingTireLog.date).slice(0, 10)
+    : getLocalDateString();
 
   const onSubmit = isEditing
     ? (e) => handleUpdateTireLog(editingTireLog.id, e)
@@ -45,15 +49,28 @@ export const TireLogModal = memo(function TireLogModal() {
   return (
     <Modal
       titleId="tire-modal-title"
-      title={isEditing ? "EDIT TIRE SCAN" : "PNEUMATIC SCAN"}
-      subtitle="Archive pressure telemetry for all tires."
+      title={isEditing ? "EDIT TIRE SCAN" : "TIRE PRESSURE LOG"}
+      subtitle="Record PSI readings for all four tires."
       onClose={closeModal}
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
+        <div className={styles.fieldGroup}>
+          <label htmlFor="tire-date" className={styles.label}>
+            DATE
+          </label>
+          <input
+            id="tire-date"
+            name="date"
+            type="date"
+            defaultValue={defaultDate}
+            required
+            className={styles.input}
+          />
+        </div>
         <div className={styles.fieldRow}>{TIRE_FIELDS.slice(0, 2).map(renderField)}</div>
         <div className={styles.fieldRow}>{TIRE_FIELDS.slice(2, 4).map(renderField)}</div>
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitDark}`}>
-          {isEditing ? "SAVE CHANGES" : "FINALIZE SCAN"}
+          {isEditing ? "SAVE CHANGES" : "SAVE TIRE LOG"}
         </button>
       </form>
     </Modal>

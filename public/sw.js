@@ -1,4 +1,4 @@
-const CACHE_NAME = "este-cosmos-shell-v1";
+const CACHE_NAME = "este-cosmos-shell-v2";
 const APP_SHELL = ["/", "/index.html", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -27,12 +27,15 @@ self.addEventListener("fetch", (event) => {
   // Never cache cross-origin APIs (Firebase, EPA fuel economy API, etc.)
   if (url.origin !== self.location.origin) return;
 
+  // Always network-first for HTML navigations so fresh hashed chunk references load
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-cache" })
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+          }
           return response;
         })
         .catch(() => caches.match("/index.html")),
@@ -40,11 +43,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // For hashed JS/CSS/assets: never cache error pages or HTML returned for script/style requests
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
-        if (response.ok && response.type === "basic") {
+        const contentType = response.headers.get("content-type") || "";
+        const isAssetScriptOrStyle =
+          request.destination === "script" || request.destination === "style";
+        const isHtmlResponse = contentType.includes("text/html");
+        if (response.ok && response.type === "basic" && !(isAssetScriptOrStyle && isHtmlResponse)) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }

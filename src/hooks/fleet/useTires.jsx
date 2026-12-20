@@ -1,19 +1,20 @@
 import { useMemo, useCallback } from "react";
-import { parseLocalDate } from "@/util/fuel-utils";
+import { getLocalDateString, parseLocalDate } from "@/util/fuel-utils";
 import { useVehicleSubcollection } from "./useVehicleSubcollection";
 
 const TIRE_MESSAGES = {
-  added: { title: "SYNCED", description: "Hull scan complete." },
-  updated: { title: "UPDATED", description: "Tire scan updated." },
+  added: { title: "LOGGED", description: "Tire pressure scan saved." },
+  updated: { title: "UPDATED", description: "Tire pressure scan updated." },
   deletedTitle: "SCAN DELETED",
 };
-const getAddDefaults = () => ({ date: new Date().toISOString() });
-const getDeleteDescription = () => "Tire pressure scan removed.";
+const getDeleteDescription = (entry) =>
+  `Tire pressure scan (${String(entry.date || "").slice(0, 10)}) removed.`;
 
 export function useTires({ user, firestore, toast, selectedVehicleId, onCloseModal }) {
   const parseTireForm = useCallback(
     (form) => {
       const fd = new FormData(form);
+      const rawDate = String(fd.get("date") ?? "").trim();
       const [fl, fr, rl, rr] = ["fl", "fr", "rl", "rr"].map((k) => parseFloat(fd.get(k)));
 
       if ([fl, fr, rl, rr].some((v) => !Number.isFinite(v) || v < 0 || v > 200)) {
@@ -24,7 +25,8 @@ export function useTires({ user, firestore, toast, selectedVehicleId, onCloseMod
         });
         return null;
       }
-      return { frontLeft: fl, frontRight: fr, rearLeft: rl, rearRight: rr, unit: "PSI" };
+      const date = rawDate || getLocalDateString();
+      return { date, frontLeft: fl, frontRight: fr, rearLeft: rl, rearRight: rr, unit: "PSI" };
     },
     [toast],
   );
@@ -42,7 +44,6 @@ export function useTires({ user, firestore, toast, selectedVehicleId, onCloseMod
     subcollection: "tirePressureEntries",
     parseForm: parseTireForm,
     onCloseModal,
-    addDefaults: getAddDefaults,
     messages: TIRE_MESSAGES,
     getDeleteDescription,
   });

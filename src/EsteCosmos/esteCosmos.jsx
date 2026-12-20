@@ -15,8 +15,11 @@ import { AuthScreen } from "@/EsteCosmos/views/authScreen";
 import { DashboardView } from "@/EsteCosmos/views/dashboardView";
 import { NavItem, MobileNavItem } from "@/EsteCosmos/components/navItem";
 import { QuickActionMenu } from "@/EsteCosmos/components/quickActionMenu";
+import { ErrorBoundary } from "@/ui/errorBoundary";
 import { isSafePhotoURL } from "@/util/fuel-utils";
 import { useTheme, useNavigation, useModal } from "@/contexts/ui/contexts";
+import { useFleet } from "@/contexts/useFleet";
+import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/firebase";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useDismiss } from "@/hooks/useDismiss";
@@ -35,7 +38,7 @@ const MODAL_COMPONENTS = {
 };
 
 const NAV_ITEMS = [
-  { id: "dashboard", desktopLabel: "HANGAR", mobileLabel: "HUB", Icon: LayoutDashboard },
+  { id: "dashboard", desktopLabel: "HANGAR", mobileLabel: "HANGAR", Icon: LayoutDashboard },
   { id: "logs", desktopLabel: "BLACKBOX", mobileLabel: "LOGS", Icon: History },
   { id: "analytics", desktopLabel: "SYSTEMS", mobileLabel: "STATS", Icon: LineChart },
   { id: "settings", desktopLabel: "CONSOLE", mobileLabel: "CONFIG", Icon: Settings },
@@ -56,8 +59,25 @@ export default function FuelTrackerWindow() {
   const { isDarkMode, toggleTheme } = useTheme();
   const { currentView, setCurrentView } = useNavigation();
   const { activeModal, isFabOpen, openModal, toggleFab, closeFab, openFromFab } = useModal();
+  const { selectedVehicleId } = useFleet();
+  const { toast } = useToast();
   const { user, isUserLoading } = useUser();
   const isOnline = useOnlineStatus();
+
+  const openActionModal = (type, fromFab = false) => {
+    const requiresVehicle = type !== "vehicle";
+    if (requiresVehicle && !selectedVehicleId) {
+      toast({
+        title: "ENLIST A VEHICLE FIRST",
+        description: "Add a vehicle before logging fuel, service, tires, or reclaims.",
+      });
+      if (fromFab) openFromFab("vehicle");
+      else openModal("vehicle");
+      return;
+    }
+    if (fromFab) openFromFab(type);
+    else openModal(type);
+  };
 
   const [scrolledView, setScrolledView] = useState(null);
   const isScrolled = scrolledView === currentView;
@@ -193,26 +213,32 @@ export default function FuelTrackerWindow() {
                 />
               </button>
               {isMenuRendered && (
-                <QuickActionMenu isOpen={isFabOpen} onSelect={openFromFab} variant="desktop" />
+                <QuickActionMenu
+                  isOpen={isFabOpen}
+                  onSelect={(type) => openActionModal(type, true)}
+                  variant="desktop"
+                />
               )}
             </div>
             <button
               type="button"
               className={`${styles.retroBtn} ${styles.refuelBtn}`}
-              onClick={() => openModal("fuel")}
+              onClick={() => openActionModal("fuel", false)}
             >
-              <Zap size={16} className={styles.refuelZapIcon} /> REFUEL
+              <Zap size={16} className={styles.refuelZapIcon} /> {selectedVehicleId ? "REFUEL" : "ENLIST"}
             </button>
           </div>
         </header>
 
         <div ref={viewContainerRef} className={styles.viewContainer} onScroll={handleViewScroll}>
-          <Suspense fallback={<ViewFallback />}>
-            {currentView === "dashboard" && <DashboardView />}
-            {currentView === "logs" && <LogsView />}
-            {currentView === "analytics" && <AnalyticsView />}
-            {currentView === "settings" && <SettingsView />}
-          </Suspense>
+          <ErrorBoundary key={currentView} title="VIEW ERROR">
+            <Suspense fallback={<ViewFallback />}>
+              {currentView === "dashboard" && <DashboardView />}
+              {currentView === "logs" && <LogsView />}
+              {currentView === "analytics" && <AnalyticsView />}
+              {currentView === "settings" && <SettingsView />}
+            </Suspense>
+          </ErrorBoundary>
         </div>
 
         {/* ── Bottom nav (mobile) ──────────────────────────────── */}
@@ -241,7 +267,11 @@ export default function FuelTrackerWindow() {
               />
             </button>
             {isMenuRendered && (
-              <QuickActionMenu isOpen={isFabOpen} onSelect={openFromFab} variant="mobile" />
+              <QuickActionMenu
+                isOpen={isFabOpen}
+                onSelect={(type) => openActionModal(type, true)}
+                variant="mobile"
+              />
             )}
           </div>
 
