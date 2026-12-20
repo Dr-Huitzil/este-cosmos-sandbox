@@ -7,6 +7,7 @@ import {
   isValidTexture,
 } from "@/util/themes";
 import { isValidUnitSystem } from "@/util/units";
+import { trackEvent } from "@/util/analytics";
 import { ThemeContext } from "./contexts";
 
 function setThemeWipeOrigin(originEvent) {
@@ -137,6 +138,7 @@ export function ThemeProvider({ children }) {
     if (!isValidUnitSystem(nextUnitSystem)) return;
     localStorage.setItem("unitSystem", nextUnitSystem);
     setUnitSystemState(nextUnitSystem);
+    trackEvent("unit_system_changed", { unit_system: nextUnitSystem });
   }, []);
 
   const value = useMemo(

@@ -3,6 +3,7 @@ import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
 import { getLocalDateString, parseLocalDate } from "@/util/fuel-utils";
 import { STORAGE_SCHEMA_VERSION } from "@/util/storage";
 import { buildCsv, validateBackupPayload } from "@/util/backup-validation";
+import { trackEvent } from "@/util/analytics";
 
 const SUBCOLLECTIONS = [
   "fuelEntries",
@@ -80,6 +81,7 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
         title: "EXPORT COMPLETE",
         description: `Exported ${exportedVehicles.length} vehicle(s).`,
       });
+      trackEvent("backup_exported", { vehicle_count: exportedVehicles.length });
     } catch (err) {
       console.error("[Export]", err);
       toast({
@@ -231,6 +233,7 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
           title: "CSV EXPORTED",
           description: `Exported ${rows.length} ${dataset} row(s).`,
         });
+        trackEvent("csv_exported", { dataset, range, row_count: rows.length });
       } catch (err) {
         console.error("[CSV Export]", err);
         toast({
@@ -292,6 +295,10 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
             skippedCount > 0
               ? `Synced ${operations.length} record(s). Skipped ${skippedCount} invalid record(s).`
               : `Synced ${operations.length} record(s) from backup.`,
+        });
+        trackEvent("backup_imported", {
+          synced_count: operations.length,
+          skipped_count: skippedCount,
         });
       } catch (err) {
         console.error("[Import]", err);

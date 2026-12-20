@@ -8,6 +8,7 @@ import {
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
 } from "@/firebase";
+import { trackEvent } from "@/util/analytics";
 
 /**
  * Shared Firestore CRUD + undo-toast hook for a vehicle subcollection.
@@ -61,6 +62,7 @@ export function useVehicleSubcollection({
       onCloseModal?.();
       e.currentTarget.reset();
       toast(messages.added);
+      trackEvent(`${subcollection}_added`);
     },
     [
       userId,

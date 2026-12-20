@@ -17,6 +17,7 @@ import {
   pressureToCanonicalPsi,
   volumeToCanonicalGallons,
 } from "@/util/units";
+import { trackEvent } from "@/util/analytics";
 
 const SUBCOLLECTIONS = [
   "fuelEntries",
@@ -193,6 +194,7 @@ export function useVehicles({ user, firestore, toast, unitSystem = "imperial", o
       onCloseModal?.();
       e.currentTarget.reset();
       toast({ title: "VEHICLE REGISTERED", description: "Added to your hangar." });
+      trackEvent("vehicle_enlisted");
     },
     [userId, firestore, parseVehicleForm, toast, onCloseModal],
   );

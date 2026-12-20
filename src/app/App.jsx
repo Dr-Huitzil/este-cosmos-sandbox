@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { initializeFirebase, FirebaseProvider } from "@/firebase";
+import { bindAnalyticsApp } from "@/util/analytics";
 import { ToastProvider } from "@/hooks/ToastProvider";
 import { Toaster } from "@/ui/toaster";
 import { SwUpdateToast } from "@/ui/swUpdateToast";
@@ -9,6 +10,10 @@ import EsteCosmosWindow from "@/EsteCosmos/esteCosmos";
 
 function App() {
   const sdk = useMemo(() => initializeFirebase(), []);
+
+  useEffect(() => {
+    bindAnalyticsApp(sdk.firebaseApp);
+  }, [sdk.firebaseApp]);
 
   return (
     <ErrorBoundary title="APPLICATION ERROR">

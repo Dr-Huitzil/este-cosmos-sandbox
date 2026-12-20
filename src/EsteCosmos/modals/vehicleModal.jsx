@@ -56,16 +56,21 @@ export const VehicleModal = memo(function VehicleModal() {
     });
   }, [toast]);
 
-  const { items: availableYears, loading: loadingYears } = useEpaMenu("year", {
+  const { items: availableYears, loading: loadingYears, source: yearSource } = useEpaMenu("year", {
     enabled: !manualMode,
     cacheKey: "epa_vehicle_years",
     cacheTtlMs: EPA_CACHE_TTL_MS,
     onError: handleApiError,
   });
 
-  const { items: availableMakes, loading: loadingMakes } = useEpaMenu(
+  const { items: availableMakes, loading: loadingMakes, source: makeSource } = useEpaMenu(
     year ? `make?year=${encodeURIComponent(year)}` : null,
-    { enabled: !manualMode && Boolean(year), onError: handleApiError },
+    {
+      enabled: !manualMode && Boolean(year),
+      cacheKey: year ? `vehicle_makes_${year}` : null,
+      cacheTtlMs: EPA_CACHE_TTL_MS,
+      onError: handleApiError,
+    },
   );
 
   const { items: availableModels, loading: loadingModels } = useEpaMenu(
@@ -74,6 +79,8 @@ export const VehicleModal = memo(function VehicleModal() {
       : null,
     { enabled: !manualMode && Boolean(year && make), onError: handleApiError },
   );
+
+  const usingFallback = !manualMode && (makeSource === "nhtsa" || yearSource === "local");
 
   const handleYearChange = (e) => {
     const nextYear = e.target.value;
@@ -125,6 +132,19 @@ export const VehicleModal = memo(function VehicleModal() {
             className={styles.input}
           />
         </div>
+
+        {usingFallback && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "0.6875rem",
+              fontWeight: 700,
+              color: "hsl(var(--muted-foreground))",
+            }}
+          >
+            EPA catalog is currently in maintenance — using NHTSA vehicle directory.
+          </p>
+        )}
 
         <div className={styles.checkRow}>
           <input
