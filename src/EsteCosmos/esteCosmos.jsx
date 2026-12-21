@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   Rocket,
-  Zap,
   History,
   LineChart,
   Settings,
@@ -30,7 +29,6 @@ import { useTheme, useNavigation, useModal } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/firebase";
-import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useDismiss } from "@/hooks/useDismiss";
 import styles from "./esteCosmos.module.css";
 
@@ -48,24 +46,24 @@ const MODAL_COMPONENTS = {
 };
 
 const NAV_ITEMS = [
-  { id: "dashboard", desktopLabel: "HANGAR", mobileLabel: "HANGAR", Icon: LayoutDashboard },
-  { id: "logs", desktopLabel: "BLACKBOX", mobileLabel: "LOGS", Icon: History },
+  { id: "dashboard", desktopLabel: "GARAGE", mobileLabel: "GARAGE", Icon: LayoutDashboard },
+  { id: "logs", desktopLabel: "LOG BOOK", mobileLabel: "LOGS", Icon: History },
   { id: "analytics", desktopLabel: "SYSTEMS", mobileLabel: "STATS", Icon: LineChart },
   { id: "settings", desktopLabel: "CONSOLE", mobileLabel: "CONFIG", Icon: Settings },
 ];
 
 const VIEW_META = {
   dashboard: {
-    title: "Hangar",
+    title: "My Garage",
     description: "Vehicle fleet overview, recent logs, oil/tire health, and active alerts.",
   },
   logs: {
-    title: "Blackbox Logs",
-    description: "Full searchable ledger for fuel, Berry Reclaim, service, and tire pressure records.",
+    title: "Log Book",
+    description: "Full searchable ledger for fuel, reimbursements, service, and tire pressure records.",
   },
   analytics: {
     title: "Systems Analytics",
-    description: "Efficiency trends, fuel prices, fleet comparison, TCO, and Berry Reclaim totals.",
+    description: "Efficiency trends, fuel prices, fleet comparison, TCO, and reimbursement totals.",
   },
   settings: {
     title: "Console Settings",
@@ -92,7 +90,6 @@ export default function FuelTrackerWindow() {
   const { selectedVehicleId } = useFleet();
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
-  const isOnline = useOnlineStatus();
 
   const [pathname, setPathname] = useState(() =>
     typeof window !== "undefined" ? window.location.pathname : "/",
@@ -130,8 +127,8 @@ export default function FuelTrackerWindow() {
     const requiresVehicle = type !== "vehicle";
     if (requiresVehicle && !selectedVehicleId) {
       toast({
-        title: "ENLIST A VEHICLE FIRST",
-        description: "Add a vehicle before logging fuel, service, tires, reminders, or reclaims.",
+        title: "ADD A VEHICLE FIRST",
+        description: "Add a vehicle before logging fuel, service, tires, reminders, or reimbursements.",
       });
       if (fromFab) openFromFab("vehicle");
       else openModal("vehicle");
@@ -278,10 +275,6 @@ export default function FuelTrackerWindow() {
           </div>
           <div className={styles.sidebarUserInfo}>
             <p className={styles.sidebarUsername}>{user.displayName || "PILOT"}</p>
-            <div className={styles.sidebarStatus}>
-              <span className={`${styles.statusDot} ${!isOnline ? styles.statusDotOffline : ""}`} />
-              <p className={styles.statusText}>{isOnline ? "LINK ACTIVE" : "OFFLINE CACHE"}</p>
-            </div>
           </div>
         </footer>
       </aside>
@@ -295,7 +288,7 @@ export default function FuelTrackerWindow() {
           <div className={styles.topBarActions}>
             <button
               type="button"
-              className={`${styles.retroBtn} ${styles.iconBtn} ${styles.themeBtn}`}
+              className={`${styles.retroBtn} ${styles.iconBtn}`}
               onClick={toggleTheme}
               aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
               title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
@@ -337,8 +330,7 @@ export default function FuelTrackerWindow() {
               className={`${styles.retroBtn} ${styles.refuelBtn}`}
               onClick={() => openActionModal("fuel", false)}
             >
-              <Zap size={16} className={styles.refuelZapIcon} />{" "}
-              {selectedVehicleId ? "REFUEL" : "ENLIST"}
+              {selectedVehicleId ? "REFUEL" : "ADD VEHICLE"}
             </button>
           </div>
         </header>

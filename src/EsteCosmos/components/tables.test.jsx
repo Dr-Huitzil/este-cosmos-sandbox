@@ -45,11 +45,11 @@ describe("Table compact vs full ledger modes", () => {
     notes: i === 0 ? "Road trip" : "",
   }));
 
-  it("shows only 5 recent fuel entries in compact mode and links to Blackbox", () => {
+  it("shows only 5 recent fuel entries in compact mode and links to Log Book", () => {
     const setCurrentView = vi.fn();
     wrap(<FuelLogTable entries={fuelEntries} compact />, setCurrentView);
     expect(screen.queryByLabelText(/Search fuel logs/i)).not.toBeInTheDocument();
-    const viewAll = screen.getByRole("button", { name: /VIEW ALL 7 IN BLACKBOX/i });
+    const viewAll = screen.getByRole("button", { name: /VIEW ALL 7 IN LOG BOOK/i });
     fireEvent.click(viewAll);
     expect(setCurrentView).toHaveBeenCalledWith("logs");
   });
@@ -89,7 +89,7 @@ describe("Table compact vs full ledger modes", () => {
     }));
     const setCurrentView = vi.fn();
     wrap(<TireHistory entries={tires} compact lowPsi={30} />, setCurrentView);
-    expect(screen.getByRole("button", { name: /VIEW ALL 7 IN BLACKBOX/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /VIEW ALL 7 IN LOG BOOK/i })).toBeInTheDocument();
     cleanup();
     wrap(<TireHistory entries={tires} lowPsi={30} />);
     expect(screen.getByLabelText(/Search tire pressure logs/i)).toBeInTheDocument();

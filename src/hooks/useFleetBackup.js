@@ -100,7 +100,7 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
         toast({
           variant: "destructive",
           title: "NO VEHICLE SELECTED",
-          description: "Select or enlist a vehicle before exporting CSV.",
+          description: "Select or add a vehicle before exporting CSV.",
         });
         return;
       }

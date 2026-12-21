@@ -42,15 +42,15 @@ const CHART_MARGIN = { top: 0, right: 10, left: -24, bottom: 0 };
 const TOOLTIP_STYLE = {
   backgroundColor: "hsl(var(--popover))",
   color: "hsl(var(--popover-foreground))",
-  border: "4px solid hsl(var(--foreground))",
+  border: "var(--border-lg)",
   borderRadius: "var(--radius)",
-  boxShadow: "8px 8px 0px hsl(var(--shadow))",
+  boxShadow: "var(--shadow-xl)",
 };
-const TOOLTIP_STYLE_PIE = { ...TOOLTIP_STYLE, boxShadow: "6px 6px 0px hsl(var(--shadow))" };
+const TOOLTIP_STYLE_PIE = { ...TOOLTIP_STYLE, boxShadow: "var(--shadow-lg)" };
 const TOOLTIP_LABEL_STYLE = { fontWeight: 900, color: "hsl(var(--primary-text))" };
 const LEGEND_STYLE = {
   fontWeight: 900,
-  fontSize: "10px",
+  fontSize: "var(--text-2xs)",
   textTransform: "uppercase",
   color: "hsl(var(--foreground))",
 };
@@ -72,7 +72,7 @@ function filterEntriesByRange(entries, dateKey, range) {
 }
 
 /**
- * Analytics (Systems) view — efficiency, fuel price trend, maintenance breakdown, TCO, Berry Reclaim,
+ * Analytics (Systems) view — efficiency, fuel price trend, maintenance breakdown, TCO, reimbursements,
  * and Fleet-Wide Comparison across all vehicles.
  */
 export const AnalyticsView = memo(function AnalyticsView() {
@@ -236,14 +236,14 @@ export const AnalyticsView = memo(function AnalyticsView() {
       {!selectedVehicle ? (
         <div className={`${sharedStyles.retroCard} ${styles.emptyAnalytics}`}>
           <p className={styles.emptyAnalyticsText}>
-            Enlist a vehicle to unlock efficiency trends, fleet comparison, TCO, and Berry Reclaim stats.
+            Add a vehicle to unlock efficiency trends, fleet comparison, TCO, and reimbursement stats.
           </p>
           <button
             type="button"
             className={sharedStyles.retroBtn}
             onClick={() => openModal("vehicle")}
           >
-            <PlusCircle size={18} /> ENLIST VEHICLE
+            <PlusCircle size={18} /> ADD VEHICLE
           </button>
         </div>
       ) : scope === "fleet" ? (
@@ -256,7 +256,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
           ) : (
             <>
               <div className={`${sharedStyles.retroCard} ${styles.chartCard}`}>
-                <h3 className={styles.chartTitle}>FLEET NET TCO &amp; BERRY RECLAIM</h3>
+                <h3 className={styles.chartTitle}>FLEET NET TCO &amp; REIMBURSEMENTS</h3>
                 <div className={styles.chartArea}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={fleetComparisonRows} margin={CHART_MARGIN}>
@@ -274,7 +274,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
                       />
                       <Legend verticalAlign="top" height={36} wrapperStyle={LEGEND_STYLE} />
                       <Bar dataKey="net" name="NET TCO ($)" fill="hsl(var(--primary))" />
-                      <Bar dataKey="reclaimed" name="BERRY RECLAIM ($)" fill="hsl(var(--third))" />
+                      <Bar dataKey="reclaimed" name="REIMBURSEMENTS ($)" fill="hsl(var(--third))" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -290,7 +290,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
                         <th className={styles.right}>AVG ({effUnit.toUpperCase()})</th>
                         <th className={styles.right}>FUEL</th>
                         <th className={styles.right}>SERVICE</th>
-                        <th className={styles.right}>RECLAIMED</th>
+                        <th className={styles.right}>REIMBURSED</th>
                         <th className={styles.right}>NET TCO</th>
                         <th className={styles.right}>COST / {distUnit.toUpperCase()}</th>
                       </tr>
@@ -333,7 +333,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
               </span>
             </div>
             <div className={`${sharedStyles.retroCard} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>BERRY RECLAIMED</span>
+              <span className={styles.kpiLabel}>REIMBURSED</span>
               <span className={`${styles.kpiValue} ${styles.kpiAccent}`}>
                 <NumberOdometer value={`+${formatCurrency(reimbursementStats.reimbursed)}`} />
               </span>
@@ -468,7 +468,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
             </div>
 
             <div className={`${sharedStyles.retroCard} ${styles.bountyCard}`}>
-              <h3 className={`${styles.chartTitle} ${styles.bountyTitle}`}>BERRY RECLAIM</h3>
+              <h3 className={`${styles.chartTitle} ${styles.bountyTitle}`}>REIMBURSEMENTS</h3>
               <div className={styles.bountyRows}>
                 <div className={styles.bountyRow}>
                   <span className={styles.bountyLabel}>FUEL SPEND</span>
@@ -483,7 +483,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
                   </span>
                 </div>
                 <div className={styles.bountyRow}>
-                  <span className={styles.bountyLabel}>BERRY DEPOSITS</span>
+                  <span className={styles.bountyLabel}>REIMBURSEMENT DEPOSITS</span>
                   <span className={`${styles.bountyAmount} ${styles.bountyReclaim}`}>
                     <NumberOdometer value={`+${formatCurrency(reimbursementStats.berryReclaim)}`} />
                   </span>

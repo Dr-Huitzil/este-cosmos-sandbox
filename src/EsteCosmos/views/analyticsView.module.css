@@ -1,43 +1,32 @@
-/* ─── Analytics Top Row ────────────────────────────────────────────────────── */
+/* ─── Analytics Top Row & Layout ───────────────────────────────────────────── */
 
-/* On mobile: stacks the heading and the range select dropdown vertically */
 .analyticsTopRow {
   display: flex;
-  flex-direction: column; /* vertical stack on small screens */
-  gap: 1.5rem;            /* 24 px spacing between the title and the select */
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
-/* On tablet+ (≥768 px): switches to a horizontal row, aligning items to the bottom baseline */
-@media (min-width: 768px) {
-  .analyticsTopRow {
-    flex-direction: row;       /* title left, controls right */
-    align-items: flex-end;     /* bottom-aligns the select with the last line of the heading */
-    justify-content: space-between; /* pushes the two ends apart */
-  }
-}
-
-/* Outer wrapper that stacks every analytics section (KPI strip, charts, pie/bounty row) */
 .analyticsGrid {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: var(--gap-section);
 }
 
 .kpiStrip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .kpiCard {
-  padding: 1.25rem;
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
 }
 
 .kpiLabel {
-  font-size: 0.6875rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -45,9 +34,11 @@
 }
 
 .kpiValue {
+  font-family: var(--font-mono);
   font-size: 1.75rem;
-  font-weight: 900;
+  font-weight: 800;
   font-style: italic;
+  font-variant-numeric: tabular-nums;
   color: hsl(var(--foreground));
 }
 
@@ -55,16 +46,11 @@
   color: hsl(var(--third-text));
 }
 
-.chartRow {
+.chartRow,
+.analyticsBottomRow {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2rem;
-}
-
-@media (min-width: 1100px) {
-  .chartRow {
-    grid-template-columns: 1fr 1fr;
-  }
+  gap: var(--gap-section);
 }
 
 .emptyAnalytics {
@@ -78,14 +64,14 @@
 
 .emptyAnalyticsText {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 800;
   text-transform: uppercase;
   color: hsl(var(--muted-foreground));
 }
 
 .bountySub {
-  font-size: 0.6875rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
   opacity: 0.85;
@@ -101,8 +87,8 @@
 
 .scopeToggle {
   display: inline-flex;
-  border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px hsl(var(--shadow));
+  border: var(--border-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .scopeBtn {
@@ -112,7 +98,7 @@
   color: hsl(var(--foreground));
   border: none;
   font-family: inherit;
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   font-weight: 900;
   text-transform: uppercase;
   cursor: pointer;
@@ -123,8 +109,13 @@
   color: hsl(var(--primary-foreground));
 }
 
-.compareCard {
-  padding: 1.5rem;
+/* ─── Fleet Comparison Table ───────────────────────────────────────────────── */
+
+.compareCard,
+.chartCard,
+.pieCard,
+.bountyCard {
+  padding: var(--pad-card);
 }
 
 .compareWrap {
@@ -134,7 +125,7 @@
 .compareTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: var(--text-compact);
   font-variant-numeric: tabular-nums;
 }
 
@@ -142,19 +133,20 @@
 .compareTable td {
   padding: 0.75rem;
   text-align: left;
-  border-bottom: 2px solid hsl(var(--foreground));
+  border-bottom: var(--border-sm);
   white-space: nowrap;
 }
 
 .compareTable th {
-  font-size: 0.6875rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   text-transform: uppercase;
   font-style: italic;
-  border-bottom: 4px solid hsl(var(--foreground));
+  border-bottom: var(--border-lg);
 }
 
 .right {
+  font-family: var(--font-mono);
   text-align: right !important;
 }
 
@@ -181,83 +173,52 @@
   }
 }
 
-/* ─── Line Chart Card ──────────────────────────────────────────────────────── */
+/* ─── Chart Cards ──────────────────────────────────────────────────────────── */
 
-/* Padding wrapper for the recharts line chart */
-.chartCard {
-  padding: 1rem; /* 32 px of inner space around the chart */
-}
-
-/* Bold display title above the chart with a separator underline */
 .chartTitle {
-  font-size: 1.5rem;             /* 24 px display heading */
-  font-weight: 900;              /* max weight for impact */
-  text-transform: uppercase;     /* all-caps label style */
-  font-style: italic;            /* slanted for the sporty design language */
-  border-bottom: 4px solid hsl(var(--foreground)); /* thick underline acts as a visual divider */
-  padding-bottom: 0.5rem;        /* space between text and the underline */
-  margin-bottom: 2rem;           /* 32 px gap before the chart area begins */
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-style: italic;
+  border-bottom: var(--border-lg);
+  padding-bottom: 0.5rem;
+  margin: 0 0 1.5rem 0;
   color: hsl(var(--foreground));
 }
 
-/* Fixed-height container that recharts fills completely */
 .chartArea {
-  height: 20rem; /* 400 px — tall enough for clear data visualization */
+  height: 20rem;
 }
 
-/* Shown in place of the chart when there are no data points to plot */
+.pieArea {
+  height: 18.75rem;
+}
+
 .chartEmpty {
-  height: 100%;          /* fills the full .chartArea height */
+  height: 100%;
   display: flex;
   align-items: center;
-  justify-content: center; /* centers the "no data" message */
+  justify-content: center;
   background-color: hsl(var(--muted));
-  /* Dot-grid halftone pattern used as a textured empty-state background */
-  background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
+  background-image: var(--pattern-halftone);
   background-size: 4px 4px;
   color: hsl(var(--foreground));
   font-weight: 900;
   text-transform: uppercase;
   font-style: italic;
-  letter-spacing: 0.1em; /* wide tracking makes the all-caps placeholder text more readable */
+  letter-spacing: 0.1em;
 }
 
-/* ─── Bottom Row (Pie + Bounty) ────────────────────────────────────────────── */
+/* ─── Reimbursements Summary Card ──────────────────────────────────────────── */
 
-/* Single column on mobile; expands to two equal columns on tablet+ */
-.analyticsBottomRow {
-  display: grid;
-  grid-template-columns: 1fr; /* stacked single column on mobile */
-  gap: 2rem;
-}
-
-@media (min-width: 768px) {
-  .analyticsBottomRow {
-    grid-template-columns: 1fr 1fr; /* pie chart and bounty card sit side by side */
-  }
-}
-
-/* Padding wrapper for the recharts pie chart */
-.pieCard {
-  padding: 2rem;
-}
-
-/* Fixed height for the pie chart so it doesn't collapse */
-.pieArea {
-  height: 18.75rem; /* 300 px */
-}
-
-/* ─── Bounty Card ──────────────────────────────────────────────────────────── */
-
-/* The cost-summary card; uses the primary accent as its background for visual emphasis */
 .bountyCard {
-  padding: 2rem;
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
 }
 
 :global(.dark) .bountyCard {
-  box-shadow: 8px 8px 0px 0px hsl(var(--secondary));
+  box-shadow: 8px 8px 0px hsl(var(--secondary));
 }
 
 .bountyTitle {
@@ -284,14 +245,16 @@
 
 .bountyLabel {
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   text-transform: uppercase;
   color: hsl(var(--primary-foreground));
 }
 
 .bountyAmount {
-  font-weight: 900;
-  font-size: 1.5rem;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
   color: hsl(var(--primary-foreground));
 }
 
@@ -309,16 +272,19 @@
 
 .bountyNetLabel {
   font-weight: 900;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   text-transform: uppercase;
   color: hsl(var(--primary-foreground));
 }
 
 .bountyNet {
-  font-weight: 900;
-  font-size: 2.5rem;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: var(--text-5xl);
   font-style: italic;
-  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: hsl(var(--primary-foreground));
 }
 
@@ -326,13 +292,37 @@
   height: 3rem;
   padding: 0 1rem;
   background-color: hsl(var(--card));
-  border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px hsl(var(--shadow));
+  border: var(--border-lg);
+  box-shadow: var(--shadow-md);
   color: hsl(var(--foreground));
   font-weight: 900;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   text-transform: uppercase;
   cursor: pointer;
   appearance: none;
   min-width: 12rem;
+}
+
+/* ─── Responsive Breakpoints ────────────────────────────────────────────────── */
+
+@media (min-width: 768px) {
+  .analyticsTopRow {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .kpiStrip {
+    gap: 1.5rem;
+  }
+
+  .analyticsBottomRow {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1100px) {
+  .chartRow {
+    grid-template-columns: 1fr 1fr;
+  }
 }

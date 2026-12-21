@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Zap, Wrench, Banknote, Gauge, PlusCircle } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 import { FuelLogTable } from "@/EsteCosmos/components/fuelLogTable";
 import { ServiceLogTable } from "@/EsteCosmos/components/serviceLogTable";
 import { ReclaimLogTable } from "@/EsteCosmos/components/reclaimLogTable";
@@ -11,7 +11,7 @@ import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
 import styles from "./logsView.module.css";
 
 /**
- * Logs (Blackbox) view — full searchable, filterable ledger for fuel, Berry Reclaim, service, and tires.
+ * Logs (Log Book) view — full searchable, filterable ledger for fuel, reimbursements, service, and tires.
  */
 export const LogsView = memo(function LogsView() {
   const { openModal } = useModal();
@@ -27,55 +27,49 @@ export const LogsView = memo(function LogsView() {
   return (
     <div className={sharedStyles.viewPad}>
       <h2 className={sharedStyles.viewTitle}>
-        BLACKBOX<span className={sharedStyles.viewTitlePrimary}>LOGS</span>
+        LOG<span className={sharedStyles.viewTitlePrimary}>BOOK</span>
       </h2>
 
       {!selectedVehicle ? (
         <div className={`${sharedStyles.retroCard} ${styles.emptyCard}`}>
-          <p className={styles.emptyText}>Enlist a vehicle to view its full telemetry ledger.</p>
+          <p className={styles.emptyText}>Add a vehicle to view its full telemetry ledger.</p>
           <button
             type="button"
             className={sharedStyles.retroBtn}
             onClick={() => openModal("vehicle")}
           >
-            <PlusCircle size={18} /> ENLIST VEHICLE
+            <PlusCircle size={18} /> ADD VEHICLE
           </button>
         </div>
       ) : (
-        <>
-          <div className={styles.logGrid}>
-            <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
-              <header className={styles.logCardHeader}>
-                <Zap size={20} />
-                <span>FUEL LOGS</span>
-              </header>
-              <FuelLogTable entries={sortedFuelEntries} />
-            </div>
-            <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
-              <header className={`${styles.logCardHeader} ${styles.logCardHeaderThird}`}>
-                <Banknote size={20} />
-                <span>BERRY RECLAIM</span>
-              </header>
-              <ReclaimLogTable entries={sortedReclaimEntries} />
-            </div>
+        <div className={styles.logGrid}>
+          <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
+            <header className={styles.logCardHeader}>
+              <span>FUEL LOGS</span>
+            </header>
+            <FuelLogTable entries={sortedFuelEntries} />
+          </div>
+          <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
+            <header className={`${styles.logCardHeader} ${styles.logCardHeaderThird}`}>
+              <span>REIMBURSEMENTS</span>
+            </header>
+            <ReclaimLogTable entries={sortedReclaimEntries} />
           </div>
           <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
             <header className={`${styles.logCardHeader} ${styles.logCardHeaderPrimary}`}>
-              <Wrench size={20} />
               <span>SERVICE LOGS</span>
             </header>
             <ServiceLogTable entries={sortedServiceEntries} />
           </div>
           <div className={`${sharedStyles.retroCard} ${styles.logCard}`}>
             <header className={styles.logCardHeader}>
-              <Gauge size={20} />
               <span>TIRE PRESSURE LOGS</span>
             </header>
             <div className={styles.tireCardBody}>
               <TireHistory entries={sortedTireEntries} lowPsi={lowTirePsi} />
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

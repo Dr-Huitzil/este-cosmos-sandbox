@@ -147,7 +147,7 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
                 className={styles.check}
               />
               <label htmlFor="reimbursable" className={styles.label}>
-                REIMBURSABLE (BERRY RECLAIM)
+                REIMBURSABLE
               </label>
             </div>
           </div>
@@ -155,7 +155,7 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
         {reimbursable && (
           <div className={styles.fieldGroup}>
             <label htmlFor="service-reimbursement" className={styles.label}>
-              BERRY RECLAIM AMOUNT ($)
+              REIMBURSEMENT AMOUNT ($)
             </label>
             <input
               id="service-reimbursement"

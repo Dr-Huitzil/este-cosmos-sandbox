@@ -1,17 +1,15 @@
 /* ─── Settings Grid ────────────────────────────────────────────────────────── */
 
-/* Vertical stack of setting cards with a max-width to keep forms readable */
 .settingsGrid {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: var(--gap-section);
   max-width: 42rem;
-  margin: 0 auto; /* Center the grid container itself */
+  margin: 0 auto;
 }
 
-/* Standard settings card padding */
 .settingsCard {
-  padding: 2rem; /* 32 px inner whitespace */
+  padding: var(--pad-card);
 }
 
 .settingsCardSecondary {
@@ -22,15 +20,15 @@
 }
 
 :global(.dark) .settingsCardSecondary {
-  box-shadow: 8px 8px 0px 0px hsl(var(--primary));
+  box-shadow: 8px 8px 0px hsl(var(--primary));
 }
 
 .settingsCardSecondary .retroBtn {
-  box-shadow: 4px 4px 0px 0px hsl(var(--secondary-foreground));
+  box-shadow: 4px 4px 0px hsl(var(--secondary-foreground));
 }
 
 .settingsCardSecondary .retroBtn:hover {
-  box-shadow: 6px 6px 0px 0px hsl(var(--secondary-foreground));
+  box-shadow: 6px 6px 0px hsl(var(--secondary-foreground));
 }
 
 .settingsCardSecondary .retroBtn:active {
@@ -42,7 +40,7 @@
 }
 
 :global(.dark) .settingsCardThird {
-  box-shadow: 8px 8px 0px 0px hsl(var(--third));
+  box-shadow: 8px 8px 0px hsl(var(--third));
 }
 
 .settingsCardThird .settingsCardTitle {
@@ -58,10 +56,10 @@
 }
 
 .cardDesc {
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   text-transform: uppercase;
-  margin: 0.75rem 0 1rem;
+  margin: 1.25rem 0 1rem;
   color: hsl(var(--muted-foreground));
   line-height: 1.4;
 }
@@ -104,10 +102,10 @@
   padding: 0 0.75rem;
   background-color: hsl(var(--card));
   color: hsl(var(--foreground));
-  border: 3px solid hsl(var(--foreground));
-  box-shadow: 3px 3px 0px hsl(var(--shadow));
+  border: var(--border-md);
+  box-shadow: var(--shadow-sm);
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   text-transform: uppercase;
   cursor: pointer;
@@ -117,90 +115,75 @@
   display: none;
 }
 
-/* Section heading inside a settings card — bold with a thick underline separator */
 .settingsCardTitle {
-  font-size: 1.25rem;            /* 20 px */
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
   text-transform: uppercase;
   font-style: italic;
-  border-bottom: 4px solid hsl(var(--foreground)); /* divides the title from its form content */
+  border-bottom: var(--border-lg);
   padding-bottom: 0.5rem;
   margin: 0;
   color: hsl(var(--foreground));
 }
 
-/* ─── Pilot Identity ───────────────────────────────────────────────────────── */
+/* ─── User Identity ────────────────────────────────────────────────────────── */
 
-/* Rows the avatar and the user's name/email side by side */
 .pilotRow {
   display: flex;
   align-items: center;
-  gap: 2rem;
-  margin: 1rem 0;
+  gap: 1.5rem;
+  margin: 1.25rem 0;
 }
 
-@media (max-width: 640px) {
-  .pilotRow {
-    flex-direction: column;
-    text-align: center;
-    gap: 1rem;
-  }
-}
-
-
-/* Prevents the avatar block from shrinking when the text is long */
 .avatarWrap {
   flex-shrink: 0;
 }
 
-/* The circular/square avatar photo */
-.avatarImg {
-  width: 6rem;       /* 96 px portrait */
-  height: 6rem;
-  object-fit: cover; /* crops the image to fill the square without distortion */
-  border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px rgba(0,0,0,1); /* hard shadow matches the card aesthetic */
-}
-
-/* Fallback shown when no profile photo is available — displays the user's initial */
+.avatarImg,
 .avatarFallback {
   width: 6rem;
   height: 6rem;
-  background-color: hsl(var(--muted)); /* neutral surface for the letter */
-  border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px rgba(0,0,0,1);
+  border: var(--border-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.avatarImg {
+  object-fit: cover;
+}
+
+.avatarFallback {
+  background-color: hsl(var(--muted));
   display: flex;
   align-items: center;
-  justify-content: center; /* centers the initial letter */
-  font-size: 2rem;          /* 32 px initial is large enough to read inside the 96 px box */
+  justify-content: center;
+  font-size: var(--text-4xl);
   font-weight: 900;
   color: hsl(var(--foreground));
 }
 
-/* Large display version of the pilot's username */
 .pilotName {
-  font-size: 1.875rem;       /* 30 px — prominent name alongside the avatar */
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: -0.05em;
   margin: 0;
   color: hsl(var(--foreground));
 }
 
-/* Smaller email address below the name */
 .pilotEmail {
-  font-size: 0.75rem;  /* 12 px */
+  font-size: var(--text-sm);
   font-weight: 700;
   text-transform: uppercase;
   margin: 0;
-  color: hsl(var(--muted-foreground)); /* muted so it doesn't compete with the name */
+  color: hsl(var(--muted-foreground));
 }
 
-/* Vertical form for editing display name / email */
 .settingsForm {
   display: flex;
   flex-direction: column;
-  gap: 1rem; /* 16 px between fields */
+  gap: 1rem;
 }
 
 .updateBtn {
@@ -212,54 +195,48 @@
 
 /* ─── Theme Toggle ─────────────────────────────────────────────────────────── */
 
-/* Row with the label on the left and the toggle switch on the right */
 .themeRow {
   display: flex;
   align-items: center;
-  justify-content: space-between; /* pushes label to left, toggle to right */
+  justify-content: space-between;
 }
 
-/* "DARK MODE" label text */
 .themeLabel {
   font-weight: 900;
-  font-size: 0.875rem;   /* 14 px */
+  font-size: var(--text-base);
   text-transform: uppercase;
   color: hsl(var(--foreground));
 }
 
-/* Smaller helper text below the main label (e.g. "Requires page reload") */
 .themeSubLabel {
-  font-size: 0.625rem;   /* 10 px */
+  font-size: var(--text-2xs);
   font-weight: 700;
   text-transform: uppercase;
-  opacity: 0.6;           /* dimmed so it reads as supplementary information */
+  opacity: 0.6;
   color: hsl(var(--foreground));
 }
 
-/* The clickable <label> that wraps the hidden checkbox + visible track */
 .toggleLabel {
   display: flex;
   align-items: center;
-  cursor: pointer; /* hand cursor signals the whole label area is clickable */
+  cursor: pointer;
 }
 
-/* The actual <input type="checkbox"> — visually hidden but still accessible */
 .toggleInput {
-  position: absolute; /* removed from normal flow */
+  position: absolute;
   width: 1px;
   height: 1px;
-  opacity: 0;         /* invisible — the visual toggle is provided by .toggleTrack */
-  pointer-events: none; /* events pass through to the <label> wrapper */
+  opacity: 0;
+  pointer-events: none;
 }
 
-/* The visible rectangular track of the toggle switch */
 .toggleTrack {
   display: block;
-  width: 3rem;         /* 48 px wide track */
-  height: 1.5rem;      /* 24 px tall */
-  background-color: hsl(var(--muted));         /* gray when off */
-  border: 3px solid hsl(var(--foreground));
-  position: relative;  /* stacking context for the absolutely-positioned thumb */
+  width: 3rem;
+  height: 1.5rem;
+  background-color: hsl(var(--muted));
+  border: var(--border-md);
+  position: relative;
   transition: background-color 0.2s;
 }
 
@@ -353,7 +330,7 @@
   flex: 1;
   min-width: 0;
   text-align: left;
-  font-size: 0.6875rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -410,33 +387,29 @@
   background-color: hsl(var(--muted));
 }
 
-.dropdownOptionActive {
-  background-color: hsl(var(--foreground));
-  color: hsl(var(--background));
-}
-
+.dropdownOptionActive,
 .dropdownOptionActive:hover,
 .dropdownOptionActive:focus-visible {
   background-color: hsl(var(--foreground));
   color: hsl(var(--background));
 }
 
-.inlineSwatchBars {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+.inlineSwatchBars,
+.inlineTexturePreview {
   width: 2.25rem;
   height: 1.125rem;
   flex-shrink: 0;
-  border: 2px solid hsl(var(--foreground));
+  border: var(--border-sm);
+}
+
+.inlineSwatchBars {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
 }
 
 .inlineTexturePreview {
   display: block;
-  width: 2.25rem;
-  height: 1.125rem;
-  flex-shrink: 0;
   background-color: hsl(var(--background));
-  border: 2px solid hsl(var(--foreground));
 }
 
 .tex_scan-dot {
@@ -488,43 +461,41 @@
   }
 }
 
-@media (max-width: 640px) {
-  .filterRow {
-    flex-direction: column;
-    gap: 0.625rem;
-    text-align: center;
-  }
-
-  .dropdownWrap {
-    width: 100%;
-  }
-}
-
 .signOutBtn {
   height: 4rem;
   width: 100%;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   background-color: hsl(var(--destructive));
   color: hsl(var(--destructive-foreground));
 }
 
 @media (max-width: 640px) {
+  .pilotRow,
+  .filterRow,
+  .themeRow {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .pilotRow,
+  .themeRow {
+    gap: 1rem;
+  }
+
+  .filterRow {
+    gap: 0.625rem;
+  }
+
+  .dropdownWrap,
+  .settingsCardTitle,
+  .settingsForm {
+    width: 100%;
+  }
+
   .settingsCard {
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
   }
-  .settingsCardTitle {
-    width: 100%;
-  }
-  .settingsForm {
-    width: 100%;
-  }
-  .themeRow {
-    flex-direction: column;
-    gap: 1rem;
-    text-align: center;
-  }
 }
-

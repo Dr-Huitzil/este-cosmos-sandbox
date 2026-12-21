@@ -241,7 +241,7 @@ export const SettingsView = memo(function SettingsView({ onOpenLegal }) {
           <h3 className={styles.settingsCardTitle}>DATA BACKUP & EXPORT</h3>
           <p className={styles.cardDesc}>
             Export or restore full validated JSON backups, or export filtered CSV sheets for taxes
-            and Berry Reclaim reporting.
+            and reimbursement reporting.
           </p>
           <div className={styles.backupActions}>
             <button
@@ -278,7 +278,7 @@ export const SettingsView = memo(function SettingsView({ onOpenLegal }) {
             >
               <option value="fuel">FUEL LOGS</option>
               <option value="service">SERVICE LOGS</option>
-              <option value="reclaim">BERRY RECLAIM</option>
+              <option value="reclaim">REIMBURSEMENTS</option>
               <option value="tires">TIRE PRESSURE</option>
             </select>
             <select
@@ -330,46 +330,48 @@ export const SettingsView = memo(function SettingsView({ onOpenLegal }) {
         {/* Privacy & Legal */}
         <div className={`${sharedStyles.retroCard} ${styles.settingsCard}`}>
           <h3 className={styles.settingsCardTitle}>PRIVACY &amp; LEGAL</h3>
-          <div className={styles.themeRow} style={{ marginTop: "1rem" }}>
-            <div>
-              <p className={styles.themeLabel}>OPTIONAL ANALYTICS</p>
-              <p className={styles.themeSubLabel}>Anonymous usage events only</p>
+          <div className={styles.filterStack}>
+            <div className={styles.themeRow}>
+              <div>
+                <p className={styles.themeLabel}>OPTIONAL ANALYTICS</p>
+                <p className={styles.themeSubLabel}>Anonymous usage events only</p>
+              </div>
+              <label className={styles.toggleLabel}>
+                <input
+                  type="checkbox"
+                  aria-label="Toggle optional analytics"
+                  className={styles.toggleInput}
+                  checked={analyticsEnabled}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    writeAnalyticsConsent(next ? "accepted" : "declined");
+                    setAnalyticsEnabled(next);
+                  }}
+                />
+                <span className={styles.toggleTrack}>
+                  <span className={styles.toggleThumb} />
+                </span>
+              </label>
             </div>
-            <label className={styles.toggleLabel}>
-              <input
-                type="checkbox"
-                aria-label="Toggle optional analytics"
-                className={styles.toggleInput}
-                checked={analyticsEnabled}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  writeAnalyticsConsent(next ? "accepted" : "declined");
-                  setAnalyticsEnabled(next);
-                }}
-              />
-              <span className={styles.toggleTrack}>
-                <span className={styles.toggleThumb} />
-              </span>
-            </label>
+            {onOpenLegal && (
+              <div className={styles.backupActions}>
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal("/privacy")}
+                  className={`${sharedStyles.retroBtn} ${styles.backupBtn}`}
+                >
+                  PRIVACY POLICY
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal("/terms")}
+                  className={`${sharedStyles.retroBtn} ${styles.backupBtn}`}
+                >
+                  TERMS OF SERVICE
+                </button>
+              </div>
+            )}
           </div>
-          {onOpenLegal && (
-            <div className={styles.backupActions} style={{ marginTop: "1rem" }}>
-              <button
-                type="button"
-                onClick={() => onOpenLegal("/privacy")}
-                className={`${sharedStyles.retroBtn} ${styles.backupBtn}`}
-              >
-                PRIVACY POLICY
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenLegal("/terms")}
-                className={`${sharedStyles.retroBtn} ${styles.backupBtn}`}
-              >
-                TERMS OF SERVICE
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Sign out */}

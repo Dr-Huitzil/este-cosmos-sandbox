@@ -1,88 +1,75 @@
-/* Allows the table to scroll horizontally on narrow screens */
+/* ─── Table ──────────────────────────────────────────────────────────────────── */
+
 .tableWrapper {
   overflow-x: auto;
 }
 
-/* The <table> element — border-collapse removes the default gap between cell borders */
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem; /* 14 px default for all table text */
+  font-size: var(--text-base);
 }
 
-/* The <thead> row — slightly muted background to distinguish headers from data rows */
 .headerRow {
-  border-bottom: 4px solid hsl(var(--foreground)); /* thick underline separates headers from data */
-  background-color: hsl(var(--muted) / 0.5);       /* 50 % muted wash for a subtle header background */
+  border-bottom: var(--border-lg);
+  background-color: hsl(var(--muted) / 0.5);
 }
 
-/* Column header cell */
 .th {
   padding: 0.75rem 1rem;
   text-align: left;
   font-weight: 900;
-  font-size: 0.625rem;   /* 10 px — tiny to keep the table compact */
+  font-size: var(--text-2xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: hsl(var(--foreground));
 }
 
-/* Right-aligns numeric column headers (e.g. Cost) */
-.thRight {
-  text-align: right;
-}
-
-/* Data row — thin separator line with hover highlight */
-.row {
-  border-bottom: 2px solid hsl(var(--foreground));
-  transition: background-color 0.15s;
-}
-
-/* Subtle teal wash when the user hovers a row */
-.row:hover {
-  background-color: hsl(var(--secondary) / 0.1);
-}
-
-/* Standard <td> cell */
-.td {
-  padding: 0.75rem 1rem;
-  color: hsl(var(--foreground));
-  vertical-align: top; /* top-aligns cells so multi-line descriptions don't push numbers down */
-}
-
-/* Monospaced numeric cell for odometer values — ensures consistent digit alignment */
-.tdMono {
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums; /* fixed-width digits prevent columns from shifting */
-}
-
-/* Right-aligns the cost column */
+.thRight,
 .tdRight {
   text-align: right;
 }
 
-/* Groups a primary value and its sub-label into a tightly stacked column */
+.row {
+  border-bottom: var(--border-sm);
+  transition: background-color 0.15s;
+}
+
+.row:hover {
+  background-color: hsl(var(--secondary) / 0.1);
+}
+
+.td {
+  padding: 0.75rem 1rem;
+  color: hsl(var(--foreground));
+  vertical-align: top;
+}
+
+.tdMono {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .cellStack {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem; /* 2 px — barely any space so they read as one unit */
+  gap: 0.125rem;
 }
 
-/* Row holding the service type name and the reimbursable badge */
 .serviceTypeRow {
   display: flex;
   align-items: center;
-  gap: 0.5rem; /* space between service name and the green checkmark badge */
+  gap: 0.5rem;
 }
 
-/* The service type name (e.g. "OIL CHANGE") */
 .serviceType {
   font-weight: 700;
-  font-size: 0.8125rem; /* 13 px — slightly smaller than 14 px body for a data-dense feel */
+  font-size: var(--text-compact);
   color: hsl(var(--foreground));
 }
 
-/* Third-accent checkmark icon that signals a reimbursable expense */
 .reimbursableBadge {
   color: hsl(var(--third-text));
   display: flex;
@@ -97,49 +84,52 @@
 }
 
 .totalCost {
+  font-family: var(--font-mono);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: hsl(var(--secondary-text));
 }
 
 .netCost {
-  font-size: 0.6875rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   color: hsl(var(--success));
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ─── Empty State ────────────────────────────────────────────────────────────── */
 
-/* Shown when there are no service records for the selected vehicle */
 .emptyState {
   text-align: center;
-  padding: 3rem 1rem;
-  border: 2px dashed hsl(var(--foreground) / 0.3); /* low-opacity dashed border: subtle "add data" hint */
-  background-color: hsl(var(--muted) / 0.3);        /* very faint muted wash */
+  padding: 3rem 1.5rem;
+  border: 2px dashed hsl(var(--foreground) / 0.3);
+  background-color: hsl(var(--muted) / 0.3);
 }
 
-/* Centered icon in the empty state */
 .emptyIcon {
   width: 3rem;
   height: 3rem;
-  margin: 0 auto 1rem;               /* centers horizontally, adds bottom margin before the title */
-  color: hsl(var(--muted-foreground)); /* muted icon color — not as prominent as the fuel-log empty state */
+  margin: 0 auto 1rem;
+  color: hsl(var(--muted-foreground));
 }
 
-/* Empty state title */
 .emptyTitle {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 900;
   text-transform: uppercase;
   font-style: italic;
+  margin: 0;
   color: hsl(var(--foreground));
 }
 
-/* Smaller description below the title */
 .emptySubtitle {
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   color: hsl(var(--muted-foreground));
-  margin-top: 0.25rem;
+  margin: 0.375rem 0 0;
 }
+
+/* ─── Row Actions & Collapse ─────────────────────────────────────────────────── */
 
 .rowActions {
   display: inline-flex;
@@ -198,20 +188,31 @@
   }
 }
 
-/* Compact swipeable mobile list (< 640px) */
+/* ─── Mobile List (< 640px) ──────────────────────────────────────────────────── */
+
 .mobileList {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.625rem 0.5rem 0.5rem;
+  padding: 0.75rem;
 }
 
-.mobileLeft {
+.mobileLeft,
+.mobileRight {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+}
+
+.mobileLeft {
   min-width: 0;
   flex: 1;
+}
+
+.mobileRight {
+  align-items: flex-end;
+  flex-shrink: 0;
+  text-align: right;
 }
 
 .mobileTitleRow {
@@ -223,7 +224,7 @@
 
 .mobilePrimary {
   font-weight: 900;
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   text-transform: uppercase;
   font-style: italic;
   line-height: 1.1;
@@ -234,24 +235,16 @@
 }
 
 .mobileSub {
-  font-size: 0.625rem;
+  font-size: var(--text-2xs);
   font-weight: 700;
   text-transform: uppercase;
   color: hsl(var(--muted-foreground));
 }
 
-.mobileRight {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.15rem;
-  flex-shrink: 0;
-  text-align: right;
-}
-
 .mobileStats {
-  font-size: 0.625rem;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: hsl(var(--muted-foreground));
 }

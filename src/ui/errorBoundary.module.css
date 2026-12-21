@@ -12,8 +12,8 @@
   padding: 2rem;
   background-color: hsl(var(--card));
   color: hsl(var(--foreground));
-  border: 4px solid hsl(var(--foreground));
-  box-shadow: 8px 8px 0px hsl(var(--shadow));
+  border: var(--border-lg);
+  box-shadow: var(--shadow-xl);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -27,7 +27,7 @@
 
 .title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 900;
   text-transform: uppercase;
   font-style: italic;
@@ -35,7 +35,7 @@
 
 .message {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   color: hsl(var(--muted-foreground));
   word-break: break-word;
@@ -58,10 +58,10 @@
   padding: 0.75rem 1.25rem;
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  border: 4px solid hsl(var(--foreground));
-  box-shadow: 4px 4px 0px hsl(var(--shadow));
+  border: var(--border-lg);
+  box-shadow: var(--shadow-md);
   font-weight: 900;
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   text-transform: uppercase;
   cursor: pointer;
 }

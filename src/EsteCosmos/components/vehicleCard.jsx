@@ -52,7 +52,6 @@ export const VehicleCard = memo(function VehicleCard({ vehicle, entries, onSelec
       >
         <div className={styles.imageWrapper}>
           <img src={starsImg} alt={vehicle.name} className={styles.image} />
-          <div className={styles.imageOverlay} />
           <div className={styles.imageFooter}>
             <div className={styles.vehicleTitle}>
               <h3 className={styles.vehicleName}>{vehicle.name}</h3>

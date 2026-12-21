@@ -193,7 +193,7 @@ export function useVehicles({ user, firestore, toast, unitSystem = "imperial", o
       setSelectedId(vehicleId);
       onCloseModal?.();
       e.currentTarget.reset();
-      toast({ title: "VEHICLE REGISTERED", description: "Added to your hangar." });
+      toast({ title: "VEHICLE REGISTERED", description: "Added to your garage." });
       trackEvent("vehicle_enlisted");
     },
     [userId, firestore, parseVehicleForm, toast, onCloseModal],
@@ -245,7 +245,7 @@ export function useVehicles({ user, firestore, toast, unitSystem = "imperial", o
 
       toast({
         title: "VEHICLE REMOVED",
-        description: `${vehicle.name || "Vehicle"} removed from hangar.`,
+        description: `${vehicle.name || "Vehicle"} removed from garage.`,
         duration: UNDO_TOAST_DURATION_MS,
         action: {
           label: "UNDO",

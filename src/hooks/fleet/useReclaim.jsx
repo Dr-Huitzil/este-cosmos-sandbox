@@ -3,11 +3,11 @@ import { parseLocalDate } from "@/util/fuel-utils";
 import { useVehicleSubcollection } from "./useVehicleSubcollection";
 
 const RECLAIM_MESSAGES = {
-  added: { title: "LOGGED", description: "Berry deposit confirmed." },
-  updated: { title: "UPDATED", description: "Reclaim updated." },
-  deletedTitle: "RECLAIM DELETED",
+  added: { title: "LOGGED", description: "Reimbursement confirmed." },
+  updated: { title: "UPDATED", description: "Reimbursement updated." },
+  deletedTitle: "REIMBURSEMENT DELETED",
 };
-const getDeleteDescription = (entry) => `Reclaim (${entry.day}) removed.`;
+const getDeleteDescription = (entry) => `Reimbursement (${entry.day}) removed.`;
 
 export function useReclaim({ user, firestore, toast, selectedVehicleId, onCloseModal }) {
   const parseReclaimForm = useCallback(
@@ -20,7 +20,7 @@ export function useReclaim({ user, firestore, toast, selectedVehicleId, onCloseM
         toast({
           variant: "destructive",
           title: "Invalid Amount",
-          description: "Reclaim amount must be between 0 and 99,999.",
+          description: "Reimbursement amount must be between 0 and 99,999.",
         });
         return null;
       }
@@ -28,7 +28,7 @@ export function useReclaim({ user, firestore, toast, selectedVehicleId, onCloseM
         toast({
           variant: "destructive",
           title: "Missing Date",
-          description: "Please select a reclaim date.",
+          description: "Please select a reimbursement date.",
         });
         return null;
       }

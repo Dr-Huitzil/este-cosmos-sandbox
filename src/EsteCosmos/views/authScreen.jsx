@@ -63,7 +63,7 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
   useDocumentMeta({
     title: authTab === "login" ? "Sign In" : "Create Account",
     description:
-      "Sign in to Este Cosmos to track fuel economy, maintenance reminders, tire pressure, and Berry Reclaim reimbursements offline-first.",
+      "Sign in to Este Cosmos to track fuel economy, maintenance reminders, tire pressure, and reimbursements offline-first.",
   });
 
   useEffect(() => {
@@ -175,7 +175,7 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
           />
           <button type="submit" disabled={isLoading} className={styles.submitBtn}>
             {isLoading && <Loader2 className={styles.spinner} />}
-            {isLogin ? "Enter Hangar" : "Start Tracking Free"}
+            {isLogin ? "Enter Garage" : "Start Tracking Free"}
           </button>
 
           {isLogin && (

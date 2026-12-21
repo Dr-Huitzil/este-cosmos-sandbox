@@ -1,15 +1,18 @@
 .odometer {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.2;
+  padding-inline-end: 0.08em;
 }
 
 .digitSlot {
   display: inline-block;
-  height: 1em;
+  height: 1.2em;
   overflow: hidden;
-  vertical-align: bottom;
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
 }
 
 .digitReel {
@@ -21,14 +24,15 @@
 
 .digitCell {
   display: block;
-  height: 1em;
-  line-height: 1;
+  height: 1.2em;
+  line-height: 1.2em;
   text-align: center;
 }
 
 .staticChar {
   display: inline-block;
-  line-height: 1;
+  height: 1.2em;
+  line-height: 1.2em;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,7 +13,7 @@ import styles from "./fuelLogTable.module.css";
 const PAGE_OPTIONS = ["5", "10", "25", "50", "100", "all"];
 
 /**
- * Render a table of pre-sorted Berry Reclaim reimbursement entries with search, paging, and CRUD.
+ * Render a table of pre-sorted reimbursement entries with search, paging, and CRUD.
  */
 export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
   const { openModal } = useModal();
@@ -46,7 +46,7 @@ export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
     return (
       <EmptyState
         icon={<Banknote className={`${styles.emptyIcon} ${styles.reclaimIcon}`} />}
-        title="NO BERRY RECLAIMS"
+        title="NO REIMBURSEMENTS"
         subtitle="No reimbursement deposits logged yet"
         classNames={styles}
       />
@@ -59,7 +59,7 @@ export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
         searchValue={searchQuery}
         onSearchChange={(e) => setSearchQuery(e.target.value)}
         searchPlaceholder="Search memo or date..."
-        searchLabel="Search Berry Reclaim entries"
+        searchLabel="Search reimbursement entries"
         pageSize={pageSize}
         onPageSizeChange={(e) => setPageSize(e.target.value)}
         pageSizeOptions={PAGE_OPTIONS}
@@ -79,8 +79,8 @@ export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
             {displayedRows.map(({ entry, localDate }) => (
               <SwipeActionRow
                 key={entry.id}
-                editLabel={`Edit reclaim ${entry.day}`}
-                deleteLabel={`Delete reclaim ${entry.day}`}
+                editLabel={`Edit reimbursement ${entry.day}`}
+                deleteLabel={`Delete reimbursement ${entry.day}`}
                 isCollapsing={isCollapsing(entry.id)}
                 onEdit={() => openModal("reclaim", entry)}
                 onDelete={() => triggerCollapse(entry.id, () => handleDeleteReclaim(entry))}
@@ -126,10 +126,10 @@ export const ReclaimLogTable = memo(function ReclaimLogTable({ entries = [] }) {
                   </td>
                   <td className={`${styles.td} ${styles.tdRight}`} data-label="ACTIONS">
                     <RowActions
-                      editLabel={`Edit reclaim ${entry.day}`}
-                      deleteLabel={`Delete reclaim ${entry.day}`}
-                      editTitle="Edit reclaim"
-                      deleteTitle="Delete reclaim"
+                      editLabel={`Edit reimbursement ${entry.day}`}
+                      deleteLabel={`Delete reimbursement ${entry.day}`}
+                      editTitle="Edit reimbursement"
+                      deleteTitle="Delete reimbursement"
                       rowClassName={styles.rowActions}
                       btnClassName={styles.rowActionBtn}
                       dangerClassName={styles.rowActionDanger}

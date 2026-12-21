@@ -6,7 +6,7 @@ import { getLocalDateString } from "@/util/fuel-utils";
 import { Modal } from "@/ui/modal";
 
 /**
- * Modal for logging or editing a reimbursement / berry reclaim.
+ * Modal for logging or editing a reimbursement.
  */
 export const ReclaimModal = memo(function ReclaimModal() {
   const { activeModal, closeModal } = useModal();
@@ -22,7 +22,7 @@ export const ReclaimModal = memo(function ReclaimModal() {
   return (
     <Modal
       titleId="reclaim-modal-title"
-      title={isEditing ? "EDIT RECLAIM" : "BERRY RECLAIM"}
+      title={isEditing ? "EDIT REIMBURSEMENT" : "ADD REIMBURSEMENT"}
       onClose={closeModal}
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
@@ -41,7 +41,7 @@ export const ReclaimModal = memo(function ReclaimModal() {
         </div>
         <div className={styles.fieldGroup}>
           <label htmlFor="reclaim-amount" className={styles.label}>
-            RECLAIM AMOUNT ($)
+            REIMBURSEMENT AMOUNT ($)
           </label>
           <input
             id="reclaim-amount"
@@ -66,7 +66,7 @@ export const ReclaimModal = memo(function ReclaimModal() {
           />
         </div>
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}>
-          {isEditing ? "SAVE CHANGES" : "LOG RECLAIM"}
+          {isEditing ? "SAVE CHANGES" : "LOG REIMBURSEMENT"}
         </button>
       </form>
     </Modal>

@@ -1,8 +1,8 @@
 # Este Cosmos
 
-**Offline-first vehicle fuel telemetry, maintenance reminders, and Berry Reclaim expense tracking — styled for deep space.**
+**Offline-first vehicle fuel telemetry, maintenance reminders, and reimbursement expense tracking — styled for deep space.**
 
-Este Cosmos is a personal vehicle telemetry web application built with React 19, Vite 8, Recharts 3, and Firebase 12. It tracks fuel fill-ups, service logs, tire pressure, custom recurring maintenance reminders, and **Berry Reclaim** reimbursements across a multi-vehicle fleet inside a neo-brutalist cockpit interface.
+Este Cosmos is a personal vehicle telemetry web application built with React 19, Vite 8, Recharts 3, and Firebase 12. It tracks fuel fill-ups, service logs, tire pressure, custom recurring maintenance reminders, and **reimbursement** entries across a multi-vehicle fleet inside a neo-brutalist cockpit interface.
 
 ---
 
@@ -11,10 +11,10 @@ Este Cosmos is a personal vehicle telemetry web application built with React 19,
 - **Multi-vehicle fleet management** — register vehicles with EPA Year/Make/Model lookup (with automatic offline manual fallback), custom name, fuel type, optional tank size, and **per-vehicle thresholds** (`oilIntervalMiles`, `tireRotationIntervalMiles`, `targetPsi`). Unselected vehicle cards display cached `latestOdometer` and `averageMpg`.
 - **Fuel logging** — record date, odometer, volume, total cost, gas station (with autofill history), full/partial tank toggle, and notes. Price-per-gallon is intentionally omitted from the input form to avoid pump rounding drift.
 - **Dynamic MPG + calibration** — fuel efficiency is calculated dynamically across consecutive full-tank fill-ups (including intermediate partial fills) so backdated edits update charts immediately. A **Run Calibration** utility remains in Console to batch-update stored `mileage` values and vehicle summary stats.
-- **Service logs & custom reminders** — log oil changes, tire rotations, and custom maintenance with reimbursable Berry Reclaim amounts. Track custom mileage-based and date-based reminders (e.g., air filter, brakes, coolant, registration) with remaining distance/days and overdue alerts.
+- **Service logs & custom reminders** — log oil changes, tire rotations, and custom maintenance with reimbursable amounts. Track custom mileage-based and date-based reminders (e.g., air filter, brakes, coolant, registration) with remaining distance/days and overdue alerts.
 - **Tire pressure logs** — record date-stamped four-corner readings (`FL`, `FR`, `RL`, `RR`) with low-pressure alerts using each vehicle's configured threshold (default `32 PSI`).
-- **Unified Berry Reclaim & Systems analytics** — Efficiency and Fuel Price Trend charts, Maintenance Spend donut chart, TCO KPI strip (`Gross Cost`, `Berry Reclaimed`, `Net TCO`, `Cost / mi|km`), **Berry Reclaim** breakdown combining fuel + service spend and Berry deposits + service reimbursements, and a **Fleet-Wide Comparison** (`All Vehicles`) mode with side-by-side table and bar chart.
-- **Compact Hangar vs. full Blackbox ledger** — **Hangar** shows the 5 most recent Fuel, Maintenance, and Tire entries with a link to **Blackbox**. **Blackbox** renders all four ledgers (Fuel, Berry Reclaim, Service, Tire Pressure) with search, filters, and pagination.
+- **Unified Reimbursements & Systems analytics** — Efficiency and Fuel Price Trend charts, Maintenance Spend donut chart, TCO KPI strip (`Gross Cost`, `Reimbursed`, `Net TCO`, `Cost / mi|km`), **Reimbursements** breakdown combining fuel + service spend and reimbursement deposits + service reimbursements, and a **Fleet-Wide Comparison** (`All Vehicles`) mode with side-by-side table and bar chart.
+- **Compact Garage vs. full Log Book ledger** — **My Garage** shows the 5 most recent Fuel, Maintenance, and Tire entries with a link to **Log Book**. **Log Book** renders all four ledgers (Fuel, Reimbursements, Service, Tire Pressure) with search, filters, and pagination.
 - **Imperial & Metric unit system** — toggle between Imperial (`mi / gal / PSI`) and Metric (`km / L / bar`) in Console. Canonical units (`mi / gal / PSI / USD`) are stored in Firestore while both displays and form inputs adapt to the active selection.
 - **Offline-first PWA & backup/export** — Firestore persistent multi-tab cache, versioned Service Worker (`sw.js`) with an interactive **Update Ready** reload toast, complete PNG favicon/PWA icon set, validated JSON backup/restore, and formula-safe per-vehicle CSV export.
 - **Production polish** — custom 404 page, signup Thank You / Welcome screen, Privacy Policy and Terms pages, per-route document titles & OpenGraph metadata, `robots.txt` + `sitemap.xml`, accessible inline form errors, React Error Boundary, and an opt-in storage/analytics consent banner.
@@ -26,9 +26,9 @@ Este Cosmos is a personal vehicle telemetry web application built with React 19,
 
 | View | Nav Label | Purpose |
 |---|---|---|
-| Dashboard | **HANGAR** | Fleet cards, alerts, compact recent-5 Fuel/Maintenance/Tire logs, Diagnostics, and custom Reminders |
-| Logs | **BLACKBOX** | Full searchable, filterable, paginated ledger for Fuel, Berry Reclaim, Service, and Tire Pressure |
-| Analytics | **SYSTEMS** | Efficiency & Fuel Price trends, Maintenance Spend, TCO KPIs, unified Berry Reclaim, and All-Vehicles comparison |
+| Dashboard | **GARAGE** | Fleet cards, alerts, compact recent-5 Fuel/Maintenance/Tire logs, Diagnostics, and custom Reminders |
+| Logs | **LOG BOOK** | Full searchable, filterable, paginated ledger for Fuel, Reimbursements, Service, and Tire Pressure |
+| Analytics | **SYSTEMS** | Efficiency & Fuel Price trends, Maintenance Spend, TCO KPIs, unified Reimbursements, and All-Vehicles comparison |
 | Settings | **CONSOLE** | Profile, dark mode, palette/texture, Imperial/Metric units, JSON backup/restore, CSV export, Run Calibration, privacy toggle, legal links |
 
 Static routes handled client-side: `/privacy`, `/terms`, `/welcome`, and a custom `404` page for unknown paths (backed by Netlify's SPA redirect rule in `netlify.toml`).

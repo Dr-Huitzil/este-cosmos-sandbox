@@ -2,12 +2,9 @@ import { memo } from "react";
 import {
   AlertTriangle,
   PlusCircle,
-  Atom,
   Rocket,
-  Cpu,
   ChevronLeft,
   ChevronRight,
-  CalendarClock,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -26,6 +23,7 @@ import { useNavigation, useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useAnalytics } from "@/contexts/useAnalytics";
 import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
+import diagStyles from "@/EsteCosmos/components/diagnosticsPanel.module.css";
 import styles from "./dashboardView.module.css";
 
 const DASHBOARD_TABS = [
@@ -77,7 +75,7 @@ function getReminderStatus(item, currentOdometer, unitSystem) {
 }
 
 /**
- * Dashboard (Hangar) view — fleet overview, diagnostics sidebar, custom reminders, and compact recent-5 logs.
+ * Dashboard (My Garage) view — fleet overview, diagnostics sidebar, custom reminders, and compact recent-5 logs.
  */
 export const DashboardView = memo(function DashboardView() {
   const { activeTab, setActiveTab } = useNavigation();
@@ -120,7 +118,7 @@ export const DashboardView = memo(function DashboardView() {
     <div className={sharedStyles.viewPad}>
       <header className={sharedStyles.viewHeader}>
         <h1 className={sharedStyles.viewTitle}>
-          HANGAR<span className={sharedStyles.viewTitleAccent}>HUB</span>
+          MY<span className={sharedStyles.viewTitleAccent}>GARAGE</span>
         </h1>
       </header>
 
@@ -145,29 +143,29 @@ export const DashboardView = memo(function DashboardView() {
 
       <section className={styles.fleetSection}>
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>ACTIVE FLEET</h2>
+          <h2 className={styles.sectionTitle}>ACTIVE GARAGE</h2>
           <button
             type="button"
             className={sharedStyles.retroBtn}
             onClick={() => openModal("vehicle")}
           >
-            <PlusCircle size={20} /> ENLIST VEHICLE
+            <PlusCircle size={20} /> ADD VEHICLE
           </button>
         </div>
 
         {vehicles.length === 0 ? (
           <div className={`${sharedStyles.retroCard} ${styles.emptyHangar}`}>
             <Rocket size={40} className={styles.emptyHangarIcon} />
-            <h3 className={styles.emptyHangarTitle}>NO VEHICLES ENLISTED</h3>
+            <h3 className={styles.emptyHangarTitle}>NO VEHICLES ADDED</h3>
             <p className={styles.emptyHangarDesc}>
-              Enlist your first vehicle to start tracking fuel, maintenance, tire pressure, and Berry Reclaim.
+              Add your first vehicle to start tracking fuel, maintenance, tire pressure, and reimbursements.
             </p>
             <button
               type="button"
               className={`${sharedStyles.retroBtn} ${styles.emptyHangarBtn}`}
               onClick={() => openModal("vehicle")}
             >
-              <PlusCircle size={20} /> ENLIST FIRST VEHICLE
+              <PlusCircle size={20} /> ADD FIRST VEHICLE
             </button>
           </div>
         ) : (
@@ -244,21 +242,19 @@ export const DashboardView = memo(function DashboardView() {
                 <HealthIndicator
                   label="ENGINE OIL"
                   value={oilHealth}
-                  icon={<Atom size={20} />}
                   subtitle={formatRemainingSubtitle(oilRemainingMiles, unitSystem)}
                 />
                 <HealthIndicator
                   label="TIRE ROTATION"
                   value={tireHealth}
-                  icon={<Rocket size={20} />}
                   subtitle={formatRemainingSubtitle(tireRemainingMiles, unitSystem)}
                 />
-                <div className={sharedStyles.hullSection}>
-                  <h4 className={sharedStyles.hullTitle}>
-                    <Cpu size={16} /> TIRE PRESSURE TELEMETRY
+                <div className={diagStyles.hullSection}>
+                  <h4 className={diagStyles.hullTitle}>
+                    TIRE PRESSURE TELEMETRY
                   </h4>
                   {latestTire ? (
-                    <div className={sharedStyles.pressureGrid}>
+                    <div className={diagStyles.pressureGrid}>
                       <PressureBadge
                         label="FRONT LEFT"
                         val={latestTire.frontLeft}
@@ -285,7 +281,7 @@ export const DashboardView = memo(function DashboardView() {
                       />
                     </div>
                   ) : (
-                    <p className={sharedStyles.hullNoData}>No tire pressure data logged.</p>
+                    <p className={diagStyles.hullNoData}>No tire pressure data logged.</p>
                   )}
                 </div>
               </div>
@@ -294,7 +290,7 @@ export const DashboardView = memo(function DashboardView() {
             <div className={`${sharedStyles.retroCard} ${styles.remindersCard}`}>
               <div className={styles.remindersHeader}>
                 <h3 className={styles.remindersTitle}>
-                  <CalendarClock size={18} /> REMINDERS
+                  REMINDERS
                 </h3>
                 <button
                   type="button"

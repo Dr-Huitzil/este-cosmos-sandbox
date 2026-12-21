@@ -114,7 +114,7 @@ export const VehicleModal = memo(function VehicleModal() {
   return (
     <Modal
       titleId="vehicle-modal-title"
-      title={isEditing ? "EDIT VEHICLE" : "ENLIST VEHICLE"}
+      title={isEditing ? "EDIT VEHICLE" : "ADD VEHICLE"}
       onClose={closeModal}
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
@@ -134,14 +134,7 @@ export const VehicleModal = memo(function VehicleModal() {
         </div>
 
         {usingFallback && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: "0.6875rem",
-              fontWeight: 700,
-              color: "hsl(var(--muted-foreground))",
-            }}
-          >
+          <p className={styles.fieldHint}>
             EPA catalog is currently in maintenance — using NHTSA vehicle directory.
           </p>
         )}
@@ -375,7 +368,7 @@ export const VehicleModal = memo(function VehicleModal() {
         </div>
 
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}>
-          {isEditing ? "SAVE CHANGES" : "COMMISSION VEHICLE"}
+          {isEditing ? "SAVE CHANGES" : "ADD VEHICLE"}
         </button>
       </form>
     </Modal>

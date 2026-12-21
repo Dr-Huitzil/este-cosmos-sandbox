@@ -86,7 +86,7 @@ export const ViewAllFooter = memo(function ViewAllFooter({ totalCount, shownCoun
   return (
     <div className={styles.viewAllFooter}>
       <button type="button" className={styles.viewAllBtn} onClick={onClick}>
-        VIEW ALL {totalCount} IN BLACKBOX <ArrowRight size={14} />
+        VIEW ALL {totalCount} IN LOG BOOK <ArrowRight size={14} />
       </button>
     </div>
   );

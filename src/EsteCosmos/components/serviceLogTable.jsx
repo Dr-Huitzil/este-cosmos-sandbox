@@ -106,7 +106,7 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [], com
                     {entry.reimbursable && (
                       <span
                         className={styles.reimbursableBadge}
-                        title={`Berry Reclaim: ${formatCurrency(entry.reimbursementAmount || 0)}`}
+                        title={`Reimbursement: ${formatCurrency(entry.reimbursementAmount || 0)}`}
                       >
                         <CheckCircle2 size={10} />
                       </span>
@@ -150,7 +150,7 @@ export const ServiceLogTable = memo(function ServiceLogTable({ entries = [], com
                         {entry.reimbursable && (
                           <span
                             className={styles.reimbursableBadge}
-                            title={`Berry Reclaim: ${formatCurrency(entry.reimbursementAmount || 0)}`}
+                            title={`Reimbursement: ${formatCurrency(entry.reimbursementAmount || 0)}`}
                           >
                             <CheckCircle2 size={12} />
                           </span>

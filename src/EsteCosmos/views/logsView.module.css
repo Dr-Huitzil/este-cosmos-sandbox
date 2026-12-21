@@ -4,7 +4,7 @@
 .logGrid {
   display: flex;
   flex-direction: column;
-  gap: 2rem; /* 32 px between the fuel-log card and the service-log card */
+  gap: var(--gap-section);
 }
 
 /* Wrapper for a single log section (heading + table) */
@@ -22,7 +22,7 @@
   justify-content: center;
   gap: 0.5rem;             /* space between the icon and the heading text */
   font-weight: 900;
-  font-size: 0.75rem;      /* 12 px — compact heading for the table section */
+  font-size: var(--text-sm);
   text-transform: uppercase;
   letter-spacing: 0.15em;  /* wide tracking for the all-caps label style */
 }
@@ -54,7 +54,7 @@
 
 .emptyText {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 800;
   text-transform: uppercase;
   color: hsl(var(--muted-foreground));

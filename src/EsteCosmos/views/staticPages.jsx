@@ -44,7 +44,7 @@ export const PrivacyPage = memo(function PrivacyPage({ onBack }) {
           <p className={styles.paragraph}>
             Este Cosmos stores the email address used for authentication and the vehicle records you
             enter (vehicles, fuel fill-ups, service records, tire pressure logs, maintenance
-            reminders, and Berry Reclaim entries). Data is isolated per user account in Firebase
+            reminders, and reimbursement entries). Data is isolated per user account in Firebase
             Firestore under strict owner-only security rules.
           </p>
         </section>
@@ -52,10 +52,10 @@ export const PrivacyPage = memo(function PrivacyPage({ onBack }) {
         <section className={styles.section}>
           <h2 className={styles.heading}>2. Browser Storage &amp; Offline Caching</h2>
           <p className={styles.paragraph}>
-            Essential browser storage (`localStorage`, IndexedDB, and the Service Worker cache) is
-            used to keep your theme, unit preference, offline edits, and app shell working without a
-            connection. Optional anonymous usage analytics remain disabled unless you explicitly
-            accept them in the privacy banner.
+            Essential browser storage (<code>localStorage</code>, IndexedDB, and the Service Worker
+            cache) is used to keep your theme, unit preference, offline edits, and app shell working
+            without a connection. Optional anonymous usage analytics remain disabled unless you
+            explicitly accept them in the privacy banner.
           </p>
         </section>
 
@@ -153,11 +153,11 @@ export const NotFoundPage = memo(function NotFoundPage({ onBack }) {
         <p className={styles.code}>404</p>
         <h1 className={styles.title}>COORDINATES NOT FOUND</h1>
         <p className={styles.paragraph}>
-          That route doesn’t exist in Este Cosmos. Head back to the Hangar to continue tracking
+          That route doesn’t exist in Este Cosmos. Head back to My Garage to continue tracking
           your fleet.
         </p>
         <button type="button" className={styles.primaryBtn} onClick={onBack}>
-          <Rocket size={16} /> RETURN TO HANGAR
+          <Rocket size={16} /> RETURN TO GARAGE
         </button>
       </article>
     </main>
@@ -167,7 +167,7 @@ export const NotFoundPage = memo(function NotFoundPage({ onBack }) {
 export const ThankYouPage = memo(function ThankYouPage({ userEmail, onContinue }) {
   useDocumentMeta({
     title: "Welcome Aboard",
-    description: "Your Este Cosmos account is ready. Enlist your first vehicle to begin.",
+    description: "Your Este Cosmos account is ready. Add your first vehicle to begin.",
   });
 
   return (
@@ -177,11 +177,11 @@ export const ThankYouPage = memo(function ThankYouPage({ userEmail, onContinue }
         <h1 className={styles.title}>WELCOME TO ESTE COSMOS</h1>
         <p className={styles.paragraph}>
           Your account{userEmail ? ` (${userEmail})` : ""} is active and isolated under owner-only
-          Firestore security rules. Next, enlist your first vehicle to start logging fuel,
-          maintenance, tire pressure, and Berry Reclaim.
+          Firestore security rules. Next, add your first vehicle to start logging fuel,
+          maintenance, tire pressure, and reimbursements.
         </p>
         <button type="button" className={styles.primaryBtn} onClick={onContinue}>
-          <Rocket size={16} /> LAUNCH HANGAR
+          <Rocket size={16} /> OPEN GARAGE
         </button>
       </article>
     </main>

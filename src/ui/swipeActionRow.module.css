@@ -1,9 +1,9 @@
 .swipeRow {
   position: relative;
   overflow: hidden;
-  border: 3px solid hsl(var(--foreground));
+  border: var(--border-md);
   background-color: hsl(var(--muted));
-  box-shadow: 4px 4px 0px hsl(var(--shadow));
+  box-shadow: var(--shadow-md);
   transition: transform 0.24s var(--ease-mech), opacity 0.2s ease, max-height 0.24s var(--ease-mech);
 }
 
@@ -35,7 +35,7 @@
   border-left: 3px solid hsl(var(--foreground));
   cursor: pointer;
   font-family: inherit;
-  font-size: 0.5625rem;
+  font-size: var(--text-3xs);
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.04em;
