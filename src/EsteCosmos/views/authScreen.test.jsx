@@ -133,7 +133,7 @@ describe("AuthScreen", () => {
     renderAuth({ onSignupSuccess });
 
     fireEvent.click(screen.getByRole("tab", { name: /create account/i }));
-    fireEvent.change(screen.getByLabelText("Display Name"), { target: { value: "  Nova Pilot  " } });
+    fireEvent.change(screen.getByLabelText(/display name/i), { target: { value: "  Nova Pilot  " } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "driver@example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Orbital!2026Fuel" } });
     fireEvent.change(screen.getByLabelText("Confirm Password"), { target: { value: "Orbital!2026Fuel" } });

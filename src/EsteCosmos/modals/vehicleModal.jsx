@@ -20,6 +20,7 @@ import {
 } from "@/util/units";
 import { Modal } from "@/ui/modal";
 import { FormError } from "@/ui/formError";
+import { FloatingField } from "@/ui/floatingField";
 
 const EPA_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -119,19 +120,14 @@ export const VehicleModal = memo(function VehicleModal() {
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
         <FormError message={formError} />
-        <div className={styles.fieldGroup}>
-          <label htmlFor="vehicle-name" className={styles.label}>
-            VEHICLE NAME
-          </label>
-          <input
-            id="vehicle-name"
-            name="name"
-            placeholder="THOUSAND SUNNY"
-            defaultValue={editingVehicle?.name || ""}
-            required
-            className={styles.input}
-          />
-        </div>
+        <FloatingField
+          id="vehicle-name"
+          name="name"
+          label="VEHICLE NAME"
+          placeholder="THOUSAND SUNNY"
+          defaultValue={editingVehicle?.name || ""}
+          required
+        />
 
         {usingFallback && (
           <p className={styles.fieldHint}>
@@ -154,218 +150,167 @@ export const VehicleModal = memo(function VehicleModal() {
 
         {manualMode ? (
           <>
-            <div className={styles.fieldGroup}>
-              <label htmlFor="vehicle-year-input" className={styles.label}>
-                YEAR (ERA)
-              </label>
-              <input
-                id="vehicle-year-input"
-                name="year"
-                type="number"
-                min="1900"
-                max={new Date().getFullYear() + 2}
-                required
-                className={styles.input}
-                value={year}
-                onChange={handleYearChange}
-                placeholder="2024"
-              />
-            </div>
+            <FloatingField
+              id="vehicle-year-input"
+              name="year"
+              type="number"
+              label="YEAR (ERA)"
+              min="1900"
+              max={new Date().getFullYear() + 2}
+              required
+              value={year}
+              onChange={handleYearChange}
+              placeholder="2024"
+            />
             <div className={styles.fieldRow}>
-              <div className={styles.fieldGroup}>
-                <label htmlFor="vehicle-make-input" className={styles.label}>
-                  MAKE
-                </label>
-                <input
-                  id="vehicle-make-input"
-                  name="make"
-                  required
-                  className={styles.input}
-                  value={make}
-                  onChange={handleMakeChange}
-                  placeholder="Toyota"
-                />
-              </div>
-              <div className={styles.fieldGroup}>
-                <label htmlFor="vehicle-model-input" className={styles.label}>
-                  MODEL
-                </label>
-                <input
-                  id="vehicle-model-input"
-                  name="model"
-                  required
-                  className={styles.input}
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  placeholder="Camry"
-                />
-              </div>
+              <FloatingField
+                id="vehicle-make-input"
+                name="make"
+                label="MAKE"
+                required
+                value={make}
+                onChange={handleMakeChange}
+                placeholder="Toyota"
+              />
+              <FloatingField
+                id="vehicle-model-input"
+                name="model"
+                label="MODEL"
+                required
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder="Camry"
+              />
             </div>
           </>
         ) : (
           <>
-            <div className={styles.fieldGroup}>
-              <label htmlFor="vehicle-year-select" className={styles.label}>
-                YEAR (ERA)
-              </label>
-              <select
-                id="vehicle-year-select"
-                name="year"
-                required
-                className={styles.select}
-                value={year}
-                onChange={handleYearChange}
-              >
-                <option value="">{loadingYears ? "SCANNING YEARS..." : "SELECT YEAR"}</option>
-                {availableYears.map((y) => (
-                  <option key={y.value} value={y.value}>
-                    {y.text}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FloatingField
+              as="select"
+              id="vehicle-year-select"
+              name="year"
+              label="YEAR (ERA)"
+              required
+              value={year}
+              onChange={handleYearChange}
+            >
+              <option value="">{loadingYears ? "SCANNING YEARS..." : "SELECT YEAR"}</option>
+              {availableYears.map((y) => (
+                <option key={y.value} value={y.value}>
+                  {y.text}
+                </option>
+              ))}
+            </FloatingField>
 
             <div className={styles.fieldRow}>
-              <div className={styles.fieldGroup}>
-                <label htmlFor="vehicle-make-select" className={styles.label}>
-                  MAKE
-                </label>
-                <select
-                  id="vehicle-make-select"
-                  name="make"
-                  required
-                  className={styles.select}
-                  value={make}
-                  onChange={handleMakeChange}
-                  disabled={!year || loadingMakes}
-                >
-                  <option value="">
-                    {!year ? "AWAITING YEAR" : loadingMakes ? "SCANNING..." : "SELECT MAKE"}
+              <FloatingField
+                as="select"
+                id="vehicle-make-select"
+                name="make"
+                label="MAKE"
+                required
+                value={make}
+                onChange={handleMakeChange}
+                disabled={!year || loadingMakes}
+              >
+                <option value="">
+                  {!year ? "AWAITING YEAR" : loadingMakes ? "SCANNING..." : "SELECT MAKE"}
+                </option>
+                {availableMakes.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.text}
                   </option>
-                  {availableMakes.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.text}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.fieldGroup}>
-                <label htmlFor="vehicle-model-select" className={styles.label}>
-                  MODEL
-                </label>
-                <select
-                  id="vehicle-model-select"
-                  name="model"
-                  required
-                  className={styles.select}
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  disabled={!make || loadingModels}
-                >
-                  <option value="">
-                    {!make ? "AWAITING MAKE" : loadingModels ? "SCANNING..." : "SELECT MODEL"}
+                ))}
+              </FloatingField>
+              <FloatingField
+                as="select"
+                id="vehicle-model-select"
+                name="model"
+                label="MODEL"
+                required
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                disabled={!make || loadingModels}
+              >
+                <option value="">
+                  {!make ? "AWAITING MAKE" : loadingModels ? "SCANNING..." : "SELECT MODEL"}
+                </option>
+                {availableModels.map((md) => (
+                  <option key={md.value} value={md.value}>
+                    {md.text}
                   </option>
-                  {availableModels.map((md) => (
-                    <option key={md.value} value={md.value}>
-                      {md.text}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                ))}
+              </FloatingField>
             </div>
           </>
         )}
 
         <div className={styles.fieldRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="vehicle-oil-interval" className={styles.label}>
-              OIL INTERVAL ({distUnit})
-            </label>
-            <input
-              id="vehicle-oil-interval"
-              name="oilIntervalMiles"
-              type="number"
-              min="100"
-              step="100"
-              defaultValue={distanceForInput(
-                editingVehicle?.oilIntervalMiles ?? DEFAULT_OIL_INTERVAL_MILES,
-                unitSystem,
-              )}
-              className={styles.input}
-            />
-          </div>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="vehicle-rotation-interval" className={styles.label}>
-              ROTATION INT. ({distUnit})
-            </label>
-            <input
-              id="vehicle-rotation-interval"
-              name="tireRotationIntervalMiles"
-              type="number"
-              min="100"
-              step="100"
-              defaultValue={distanceForInput(
-                editingVehicle?.tireRotationIntervalMiles ?? DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
-                unitSystem,
-              )}
-              className={styles.input}
-            />
-          </div>
+          <FloatingField
+            id="vehicle-oil-interval"
+            name="oilIntervalMiles"
+            type="number"
+            label={`OIL INTERVAL (${distUnit})`}
+            min="100"
+            step="100"
+            defaultValue={distanceForInput(
+              editingVehicle?.oilIntervalMiles ?? DEFAULT_OIL_INTERVAL_MILES,
+              unitSystem,
+            )}
+          />
+          <FloatingField
+            id="vehicle-rotation-interval"
+            name="tireRotationIntervalMiles"
+            type="number"
+            label={`ROTATION INT. (${distUnit})`}
+            min="100"
+            step="100"
+            defaultValue={distanceForInput(
+              editingVehicle?.tireRotationIntervalMiles ?? DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
+              unitSystem,
+            )}
+          />
         </div>
 
         <div className={styles.fieldRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="vehicle-target-psi" className={styles.label}>
-              LOW TIRE ALERT ({psiUnit})
-            </label>
-            <input
-              id="vehicle-target-psi"
-              name="targetPsi"
-              type="number"
-              min="0.5"
-              step={unitSystem === "metric" ? "0.05" : "0.5"}
-              defaultValue={pressureForInput(
-                editingVehicle?.targetPsi ?? DEFAULT_LOW_TIRE_PSI,
-                unitSystem,
-              )}
-              className={styles.input}
-            />
-          </div>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="vehicle-tank-capacity" className={styles.label}>
-              TANK SIZE ({volUnit})
-            </label>
-            <input
-              id="vehicle-tank-capacity"
-              name="tankCapacity"
-              type="number"
-              min="0.5"
-              step="0.1"
-              placeholder="Optional"
-              defaultValue={volumeForInput(editingVehicle?.tankCapacity, unitSystem)}
-              className={styles.input}
-            />
-          </div>
+          <FloatingField
+            id="vehicle-target-psi"
+            name="targetPsi"
+            type="number"
+            label={`LOW TIRE ALERT (${psiUnit})`}
+            min="0.5"
+            step={unitSystem === "metric" ? "0.05" : "0.5"}
+            defaultValue={pressureForInput(
+              editingVehicle?.targetPsi ?? DEFAULT_LOW_TIRE_PSI,
+              unitSystem,
+            )}
+          />
+          <FloatingField
+            id="vehicle-tank-capacity"
+            name="tankCapacity"
+            type="number"
+            label={`TANK SIZE (${volUnit})`}
+            min="0.5"
+            step="0.1"
+            placeholder="Optional"
+            defaultValue={volumeForInput(editingVehicle?.tankCapacity, unitSystem)}
+          />
         </div>
 
-        <div className={styles.fieldGroup}>
-          <label htmlFor="vehicle-fuel-type" className={styles.label}>
-            FUEL TYPE
-          </label>
-          <select
-            id="vehicle-fuel-type"
-            name="fuelType"
-            defaultValue={editingVehicle?.fuelType || ""}
-            className={styles.select}
-          >
-            <option value="">UNSPECIFIED</option>
-            {FUEL_TYPES.map((ft) => (
-              <option key={ft} value={ft}>
-                {ft.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </div>
+        <FloatingField
+          as="select"
+          id="vehicle-fuel-type"
+          name="fuelType"
+          label="FUEL TYPE"
+          defaultValue={editingVehicle?.fuelType || ""}
+        >
+          <option value="">UNSPECIFIED</option>
+          {FUEL_TYPES.map((ft) => (
+            <option key={ft} value={ft}>
+              {ft.toUpperCase()}
+            </option>
+          ))}
+        </FloatingField>
 
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}>
           {isEditing ? "SAVE CHANGES" : "ADD VEHICLE"}

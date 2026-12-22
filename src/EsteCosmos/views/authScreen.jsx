@@ -17,6 +17,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { FormError } from "@/ui/formError";
+import { FloatingField } from "@/ui/floatingField";
 import {
   MIN_PASSWORD_LENGTH,
   evaluatePassword,
@@ -41,7 +42,6 @@ function PasswordInput({
   onToggleVisibility,
   onCapsLockChange,
   inputRef,
-  placeholder,
 }) {
   const handleKeyEvent = (e) => {
     if (typeof e.getModifierState === "function") {
@@ -50,29 +50,25 @@ function PasswordInput({
   };
 
   return (
-    <div className={styles.fieldGroup}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-      </label>
-      <div className={styles.passwordWrap}>
-        <input
-          ref={inputRef}
-          id={id}
-          name={name}
-          type={showPassword ? "text" : "password"}
-          autoComplete={autoComplete}
-          minLength={minLength}
-          placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          onKeyDown={handleKeyEvent}
-          onKeyUp={handleKeyEvent}
-          onBlur={() => onCapsLockChange?.(false)}
-          aria-invalid={hasError ? "true" : undefined}
-          aria-describedby={describedBy}
-          required
-          className={`${styles.input} ${styles.passwordInput}`}
-        />
+    <FloatingField
+      inputRef={inputRef}
+      id={id}
+      name={name}
+      label={label}
+      type={showPassword ? "text" : "password"}
+      autoComplete={autoComplete}
+      minLength={minLength}
+      value={value}
+      onChange={onChange}
+      onKeyDown={handleKeyEvent}
+      onKeyUp={handleKeyEvent}
+      onBlur={() => onCapsLockChange?.(false)}
+      hasError={hasError}
+      aria-describedby={describedBy}
+      required
+      elevated={false}
+      hasTrailing
+      trailing={
         <button
           type="button"
           className={styles.toggleVisibilityBtn}
@@ -86,8 +82,8 @@ function PasswordInput({
             <Eye size={18} aria-hidden="true" />
           )}
         </button>
-      </div>
-    </div>
+      }
+    />
   );
 }
 
@@ -254,7 +250,7 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
         <div className={styles.cardHeader}>
           <h1 className={styles.title}>ESTE</h1>
           <h2 className={styles.titleAccent}>COSMOS</h2>
-          <p className={styles.subtitle}>OFFLINE-FIRST FUEL TELEMETRY &amp; FLEET LOGISTICS</p>
+          <p className={styles.subtitle}>FUEL TELEMETRY &amp; FLEET LOGISTICS</p>
         </div>
 
         <div className={styles.tabList} role="tablist" aria-label="Account access">
@@ -282,45 +278,34 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
           <FormError message={formError} />
 
           {!isLogin && (
-            <div className={styles.fieldGroup}>
-              <label htmlFor={`${idPrefix}-display-name`} className={styles.label}>
-                Display Name
-              </label>
-              <input
-                id={`${idPrefix}-display-name`}
-                name="displayName"
-                type="text"
-                autoComplete="name"
-                maxLength={100}
-                placeholder="Pilot name (optional)"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className={styles.input}
-              />
-            </div>
+            <FloatingField
+              id={`${idPrefix}-display-name`}
+              name="displayName"
+              label="Display Name (optional)"
+              autoComplete="name"
+              maxLength={100}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              elevated={false}
+            />
           )}
 
-          <div className={styles.fieldGroup}>
-            <label htmlFor={`${idPrefix}-email`} className={styles.label}>
-              Email
-            </label>
-            <input
-              ref={emailInputRef}
-              id={`${idPrefix}-email`}
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (invalidField === "email") setInvalidField(null);
-              }}
-              aria-invalid={invalidField === "email" ? "true" : undefined}
-              required
-              className={styles.input}
-            />
-          </div>
+          <FloatingField
+            inputRef={emailInputRef}
+            id={`${idPrefix}-email`}
+            name="email"
+            type="email"
+            label="Email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (invalidField === "email") setInvalidField(null);
+            }}
+            hasError={invalidField === "email"}
+            required
+            elevated={false}
+          />
 
           <PasswordInput
             inputRef={passwordInputRef}
@@ -339,7 +324,6 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
             showPassword={showPassword}
             onToggleVisibility={() => setShowPassword((prev) => !prev)}
             onCapsLockChange={setCapsLockOn}
-            placeholder={isLogin ? "Enter password" : `At least ${MIN_PASSWORD_LENGTH} characters`}
           />
 
           {capsLockOn && (
@@ -425,7 +409,6 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
                 showPassword={showConfirmPassword}
                 onToggleVisibility={() => setShowConfirmPassword((prev) => !prev)}
                 onCapsLockChange={setCapsLockOn}
-                placeholder="Re-enter password"
               />
 
               {confirmPassword && (
@@ -480,26 +463,25 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
             aria-labelledby="forgot-dialog-title"
             className={styles.forgotOverlay}
           >
-            <form onSubmit={handleResetPassword} noValidate className={styles.form}>
-              <h3 id="forgot-dialog-title" className={styles.forgotTitle}>
-                Password Recovery
-              </h3>
-              <p className={styles.forgotDesc}>Enter your registered email to reset access.</p>
-              <FormError message={formError} />
-              <div className={styles.fieldGroup}>
-                <label htmlFor="reset-email" className={styles.label}>
-                  Registered Email
-                </label>
-                <input
-                  id="reset-email"
-                  type="email"
-                  placeholder="you@example.com"
-                  required
-                  className={styles.input}
-                  value={resetEmail}
-                  onChange={(e) => setResetEmail(e.target.value)}
-                />
+            <form onSubmit={handleResetPassword} noValidate className={styles.forgotForm}>
+              <div className={styles.forgotHeader}>
+                <h3 id="forgot-dialog-title" className={styles.forgotTitle}>
+                  Password Recovery
+                </h3>
+                <p className={styles.forgotDesc}>Enter your registered email to reset access.</p>
               </div>
+              <FormError message={formError} />
+              <FloatingField
+                id="reset-email"
+                name="resetEmail"
+                type="email"
+                label="Registered Email"
+                autoComplete="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                required
+                elevated={false}
+              />
               <div className={styles.forgotActions}>
                 <button type="submit" disabled={isLoading} className={styles.submitBtn}>
                   {isLoading && <Loader2 className={styles.spinner} />}
@@ -520,24 +502,26 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
           </div>
         )}
 
-        <div className={styles.legalRow}>
-          <button
-            type="button"
-            className={styles.legalLink}
-            onClick={() => onOpenLegal?.("/privacy")}
-          >
-            Privacy
-          </button>
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            className={styles.legalLink}
-            onClick={() => onOpenLegal?.("/terms")}
-          >
-            Terms
-          </button>
+        <div className={styles.cardFooter}>
+          <div className={styles.legalRow}>
+            <button
+              type="button"
+              className={styles.legalLink}
+              onClick={() => onOpenLegal?.("/privacy")}
+            >
+              Privacy
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              className={styles.legalLink}
+              onClick={() => onOpenLegal?.("/terms")}
+            >
+              Terms
+            </button>
+          </div>
+          <p className={styles.footer}>Floating through the emptiness of space</p>
         </div>
-        <p className={styles.footer}>Floating through the emptiness of space</p>
       </div>
     </div>
   );

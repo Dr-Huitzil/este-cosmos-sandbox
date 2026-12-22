@@ -11,6 +11,7 @@ import { PALETTES, TEXTURES } from "@/util/themes";
 import { UNIT_SYSTEMS } from "@/util/units";
 import { DATE_RANGES } from "@/util/constants";
 import { OptionDropdown } from "@/ui/optionDropdown";
+import { FloatingField } from "@/ui/floatingField";
 import { hasAnalyticsConsent, writeAnalyticsConsent } from "@/util/analytics";
 import sharedStyles from "@/EsteCosmos/esteCosmos.module.css";
 import styles from "./settingsView.module.css";
@@ -124,17 +125,14 @@ export const SettingsView = memo(function SettingsView({ onOpenLegal }) {
             </div>
           </div>
           <form onSubmit={handleUpdateProfile} className={styles.settingsForm}>
-            <div className={sharedStyles.fieldGroup}>
-              <label htmlFor="settings-display-name" className={sharedStyles.label}>
-                DISPLAY NAME
-              </label>
-              <input
-                id="settings-display-name"
-                name="displayName"
-                defaultValue={user.displayName || ""}
-                className={sharedStyles.input}
-              />
-            </div>
+            <FloatingField
+              id="settings-display-name"
+              name="displayName"
+              label="DISPLAY NAME"
+              autoComplete="name"
+              maxLength={100}
+              defaultValue={user.displayName || ""}
+            />
             <button
               type="submit"
               disabled={isUpdating}

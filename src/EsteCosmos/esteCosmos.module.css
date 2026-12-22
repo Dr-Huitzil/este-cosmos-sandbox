@@ -588,7 +588,8 @@
 .modalForm {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.75rem;
+  padding-top: 0.75rem;
 }
 
 /* ─── Forms (shared by modals + SettingsView) ─────────────────────────────── */
@@ -607,7 +608,8 @@
 .fieldRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+  row-gap: 1.75rem;
+  column-gap: 0.75rem;
 }
 
 @media (min-width: 380px) {
@@ -622,7 +624,7 @@
   }
 
   .fieldRow {
-    gap: 1rem;
+    column-gap: 1rem;
   }
 }
 

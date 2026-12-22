@@ -6,6 +6,7 @@ import { getLocalDateString } from "@/util/fuel-utils";
 import { pressureForInput, pressureUnitLabel } from "@/util/units";
 import { Modal } from "@/ui/modal";
 import { FormError } from "@/ui/formError";
+import { FloatingField } from "@/ui/floatingField";
 
 const TIRE_SLOTS = [
   { id: "tire-fl", name: "fl", label: "FRONT LEFT", key: "frontLeft" },
@@ -45,21 +46,17 @@ export const TireLogModal = memo(function TireLogModal() {
   };
 
   const renderField = (field) => (
-    <div key={field.id} className={styles.fieldGroup}>
-      <label htmlFor={field.id} className={styles.label}>
-        {field.label} ({unitLabel.toUpperCase()})
-      </label>
-      <input
-        id={field.id}
-        name={field.name}
-        type="number"
-        min="0"
-        step={unitSystem === "metric" ? "0.01" : "0.1"}
-        defaultValue={pressureForInput(editingTireLog?.[field.key], unitSystem)}
-        required
-        className={styles.input}
-      />
-    </div>
+    <FloatingField
+      key={field.id}
+      id={field.id}
+      name={field.name}
+      type="number"
+      label={`${field.label} (${unitLabel.toUpperCase()})`}
+      min="0"
+      step={unitSystem === "metric" ? "0.01" : "0.1"}
+      defaultValue={pressureForInput(editingTireLog?.[field.key], unitSystem)}
+      required
+    />
   );
 
   return (
@@ -71,19 +68,14 @@ export const TireLogModal = memo(function TireLogModal() {
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
         <FormError message={formError} />
-        <div className={styles.fieldGroup}>
-          <label htmlFor="tire-date" className={styles.label}>
-            DATE
-          </label>
-          <input
-            id="tire-date"
-            name="date"
-            type="date"
-            defaultValue={defaultDate}
-            required
-            className={styles.input}
-          />
-        </div>
+        <FloatingField
+          id="tire-date"
+          name="date"
+          type="date"
+          label="DATE"
+          defaultValue={defaultDate}
+          required
+        />
         <div className={styles.fieldRow}>{TIRE_SLOTS.slice(0, 2).map(renderField)}</div>
         <div className={styles.fieldRow}>{TIRE_SLOTS.slice(2, 4).map(renderField)}</div>
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitDark}`}>

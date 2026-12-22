@@ -11,6 +11,7 @@ import {
 } from "@/util/units";
 import { Modal } from "@/ui/modal";
 import { FormError } from "@/ui/formError";
+import { FloatingField } from "@/ui/floatingField";
 
 /**
  * Modal for creating or editing a fleet fuel telemetry entry.
@@ -66,98 +67,70 @@ export const FuelLogModal = memo(function FuelLogModal() {
       <form onSubmit={onSubmit} className={styles.modalForm}>
         <FormError message={formError} />
         <div className={styles.fieldRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="fuel-day" className={styles.label}>
-              DATE
-            </label>
-            <input
-              id="fuel-day"
-              name="day"
-              type="date"
-              defaultValue={editingFuelLog?.day || getLocalDateString()}
-              required
-              className={styles.input}
-            />
-          </div>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="fuel-odometer" className={styles.label}>
-              ODOMETER ({distUnit})
-            </label>
-            <input
-              id="fuel-odometer"
-              name="odometer"
-              type="number"
-              min="0"
-              defaultValue={distanceForInput(editingFuelLog?.odometer, unitSystem)}
-              required
-              className={styles.input}
-            />
-          </div>
+          <FloatingField
+            id="fuel-day"
+            name="day"
+            type="date"
+            label="DATE"
+            defaultValue={editingFuelLog?.day || getLocalDateString()}
+            required
+          />
+          <FloatingField
+            id="fuel-odometer"
+            name="odometer"
+            type="number"
+            label={`ODOMETER (${distUnit})`}
+            min="0"
+            defaultValue={distanceForInput(editingFuelLog?.odometer, unitSystem)}
+            required
+          />
         </div>
 
-        <div className={styles.fieldGroup}>
-          <label htmlFor="fuel-station" className={styles.label}>
-            GAS STATION
-          </label>
-          <input
-            id="fuel-station"
-            name="gasStation"
-            placeholder="VALERO / SHELL / BP"
-            className={styles.input}
-            defaultValue={lastStation}
-            list="previous-stations"
-          />
+        <FloatingField
+          id="fuel-station"
+          name="gasStation"
+          label="GAS STATION"
+          placeholder="VALERO / SHELL / BP"
+          defaultValue={lastStation}
+          list="previous-stations"
+        >
           <datalist id="previous-stations">
             {previousStations.map((s) => (
               <option key={s} value={s} />
             ))}
           </datalist>
-        </div>
+        </FloatingField>
         <div className={styles.fieldRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="fuel-quantity" className={styles.label}>
-              VOLUME ({volUnit})
-            </label>
-            <input
-              id="fuel-quantity"
-              name="quantity"
-              type="number"
-              step={unitSystem === "metric" ? "0.01" : "0.001"}
-              min="0.001"
-              defaultValue={volumeForInput(editingFuelLog?.fuelQuantity, unitSystem)}
-              required
-              className={styles.input}
-            />
-          </div>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="fuel-total-price" className={styles.label}>
-              TOTAL COST ($)
-            </label>
-            <input
-              id="fuel-total-price"
-              name="totalPrice"
-              type="number"
-              step="0.01"
-              min="0"
-              defaultValue={editingFuelLog?.totalPrice ?? ""}
-              className={styles.input}
-            />
-          </div>
-        </div>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="fuel-notes" className={styles.label}>
-            NOTES
-          </label>
-          <textarea
-            id="fuel-notes"
-            name="notes"
-            rows={2}
-            placeholder="Highway trip, grade, promo discount..."
-            defaultValue={editingFuelLog?.notes || ""}
-            maxLength={500}
-            className={styles.textarea}
+          <FloatingField
+            id="fuel-quantity"
+            name="quantity"
+            type="number"
+            label={`VOLUME (${volUnit})`}
+            step={unitSystem === "metric" ? "0.01" : "0.001"}
+            min="0.001"
+            defaultValue={volumeForInput(editingFuelLog?.fuelQuantity, unitSystem)}
+            required
+          />
+          <FloatingField
+            id="fuel-total-price"
+            name="totalPrice"
+            type="number"
+            label="TOTAL COST ($)"
+            step="0.01"
+            min="0"
+            defaultValue={editingFuelLog?.totalPrice ?? ""}
           />
         </div>
+        <FloatingField
+          as="textarea"
+          id="fuel-notes"
+          name="notes"
+          label="NOTES"
+          rows={2}
+          placeholder="Highway trip, grade, promo discount..."
+          defaultValue={editingFuelLog?.notes || ""}
+          maxLength={500}
+        />
         <div className={styles.checkRow}>
           <input
             id="fullTank"

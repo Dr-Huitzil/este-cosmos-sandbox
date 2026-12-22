@@ -5,6 +5,7 @@ import { useFleet } from "@/contexts/useFleet";
 import { distanceForInput, distanceUnitLabel } from "@/util/units";
 import { Modal } from "@/ui/modal";
 import { FormError } from "@/ui/formError";
+import { FloatingField } from "@/ui/floatingField";
 
 /**
  * Modal for adding or editing custom maintenance reminders (air filter, brakes, registration, etc.).
@@ -49,81 +50,57 @@ export const MaintenanceItemModal = memo(function MaintenanceItemModal() {
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>
         <FormError message={formError} />
-        <div className={styles.fieldGroup}>
-          <label htmlFor="reminder-name" className={styles.label}>
-            ITEM NAME
-          </label>
-          <input
-            id="reminder-name"
-            name="name"
-            placeholder="Air Filter / Coolant / Registration"
-            defaultValue={editingItem?.name || ""}
-            maxLength={80}
-            required
-            className={styles.input}
-          />
-        </div>
+        <FloatingField
+          id="reminder-name"
+          name="name"
+          label="ITEM NAME"
+          placeholder="Air Filter / Coolant / Registration"
+          defaultValue={editingItem?.name || ""}
+          maxLength={80}
+          required
+        />
         <div className={styles.fieldRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="reminder-interval" className={styles.label}>
-              INTERVAL ({distUnit})
-            </label>
-            <input
-              id="reminder-interval"
-              name="intervalMiles"
-              type="number"
-              min="1"
-              step="100"
-              placeholder="Optional"
-              defaultValue={distanceForInput(editingItem?.intervalMiles, unitSystem)}
-              className={styles.input}
-            />
-          </div>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="reminder-last-odo" className={styles.label}>
-              LAST DONE ({distUnit})
-            </label>
-            <input
-              id="reminder-last-odo"
-              name="lastServiceOdometer"
-              type="number"
-              min="0"
-              placeholder="Optional"
-              defaultValue={
-                editingItem
-                  ? distanceForInput(editingItem.lastServiceOdometer, unitSystem)
-                  : distanceForInput(latestOdo, unitSystem)
-              }
-              className={styles.input}
-            />
-          </div>
-        </div>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="reminder-due-date" className={styles.label}>
-            DUE DATE (OPTIONAL)
-          </label>
-          <input
-            id="reminder-due-date"
-            name="dueDate"
-            type="date"
-            defaultValue={editingItem?.dueDate || ""}
-            className={styles.input}
+          <FloatingField
+            id="reminder-interval"
+            name="intervalMiles"
+            type="number"
+            label={`INTERVAL (${distUnit})`}
+            min="1"
+            step="100"
+            placeholder="Optional"
+            defaultValue={distanceForInput(editingItem?.intervalMiles, unitSystem)}
+          />
+          <FloatingField
+            id="reminder-last-odo"
+            name="lastServiceOdometer"
+            type="number"
+            label={`LAST DONE (${distUnit})`}
+            min="0"
+            placeholder="Optional"
+            defaultValue={
+              editingItem
+                ? distanceForInput(editingItem.lastServiceOdometer, unitSystem)
+                : distanceForInput(latestOdo, unitSystem)
+            }
           />
         </div>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="reminder-notes" className={styles.label}>
-            NOTES
-          </label>
-          <textarea
-            id="reminder-notes"
-            name="notes"
-            rows={2}
-            placeholder="Part number, policy details..."
-            defaultValue={editingItem?.notes || ""}
-            maxLength={300}
-            className={styles.textarea}
-          />
-        </div>
+        <FloatingField
+          id="reminder-due-date"
+          name="dueDate"
+          type="date"
+          label="DUE DATE (OPTIONAL)"
+          defaultValue={editingItem?.dueDate || ""}
+        />
+        <FloatingField
+          as="textarea"
+          id="reminder-notes"
+          name="notes"
+          label="NOTES"
+          rows={2}
+          placeholder="Part number, policy details..."
+          defaultValue={editingItem?.notes || ""}
+          maxLength={300}
+        />
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}>
           {isEditing ? "SAVE CHANGES" : "SAVE REMINDER"}
         </button>

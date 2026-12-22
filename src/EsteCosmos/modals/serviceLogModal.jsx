@@ -6,6 +6,7 @@ import { getLocalDateString } from "@/util/fuel-utils";
 import { distanceForInput, distanceUnitLabel } from "@/util/units";
 import { Modal } from "@/ui/modal";
 import { FormError } from "@/ui/formError";
+import { FloatingField } from "@/ui/floatingField";
 
 /**
  * Modal for creating or editing a service / maintenance record.
@@ -51,91 +52,63 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
       <form onSubmit={onSubmit} className={styles.modalForm}>
         <FormError message={formError} />
         <div className={styles.fieldRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="service-date" className={styles.label}>
-              DATE
-            </label>
-            <input
-              id="service-date"
-              name="date"
-              type="date"
-              defaultValue={editingServiceLog?.date || getLocalDateString()}
-              required
-              className={styles.input}
-            />
-          </div>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="service-odometer" className={styles.label}>
-              ODOMETER ({distUnit})
-            </label>
-            <input
-              id="service-odometer"
-              name="odometer"
-              type="number"
-              min="0"
-              defaultValue={distanceForInput(editingServiceLog?.odometerReading, unitSystem)}
-              required
-              className={styles.input}
-            />
-          </div>
-        </div>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="service-type" className={styles.label}>
-            SERVICE TYPE
-          </label>
-          <select
-            id="service-type"
-            name="serviceType"
-            defaultValue={editingServiceLog?.serviceType || "Oil Change"}
-            className={styles.select}
-          >
-            <option value="Oil Change">OIL CHANGE</option>
-            <option value="Tire Rotation">TIRE ROTATION</option>
-            <option value="Tire Replacement">TIRE REPLACEMENT</option>
-            <option value="Brake Service">BRAKE SERVICE</option>
-            <option value="General Inspection">GENERAL INSPECTION</option>
-            <option value="Other">CUSTOM SERVICE</option>
-          </select>
-        </div>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="service-provider" className={styles.label}>
-            PROVIDER
-          </label>
-          <input
-            id="service-provider"
-            name="provider"
-            placeholder="Home Garage"
-            defaultValue={editingServiceLog?.provider || ""}
-            className={styles.input}
+          <FloatingField
+            id="service-date"
+            name="date"
+            type="date"
+            label="DATE"
+            defaultValue={editingServiceLog?.date || getLocalDateString()}
+            required
+          />
+          <FloatingField
+            id="service-odometer"
+            name="odometer"
+            type="number"
+            label={`ODOMETER (${distUnit})`}
+            min="0"
+            defaultValue={distanceForInput(editingServiceLog?.odometerReading, unitSystem)}
+            required
           />
         </div>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="service-description" className={styles.label}>
-            DESCRIPTION
-          </label>
-          <textarea
-            id="service-description"
-            name="description"
-            placeholder="Mechanic notes..."
-            defaultValue={editingServiceLog?.description || ""}
-            className={styles.textarea}
-          />
-        </div>
+        <FloatingField
+          as="select"
+          id="service-type"
+          name="serviceType"
+          label="SERVICE TYPE"
+          defaultValue={editingServiceLog?.serviceType || "Oil Change"}
+        >
+          <option value="Oil Change">OIL CHANGE</option>
+          <option value="Tire Rotation">TIRE ROTATION</option>
+          <option value="Tire Replacement">TIRE REPLACEMENT</option>
+          <option value="Brake Service">BRAKE SERVICE</option>
+          <option value="General Inspection">GENERAL INSPECTION</option>
+          <option value="Other">CUSTOM SERVICE</option>
+        </FloatingField>
+        <FloatingField
+          id="service-provider"
+          name="provider"
+          label="PROVIDER"
+          placeholder="Home Garage"
+          defaultValue={editingServiceLog?.provider || ""}
+        />
+        <FloatingField
+          as="textarea"
+          id="service-description"
+          name="description"
+          label="DESCRIPTION"
+          placeholder="Mechanic notes..."
+          defaultValue={editingServiceLog?.description || ""}
+        />
         <div className={styles.fieldRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="service-cost" className={styles.label}>
-              TOTAL COST ($)
-            </label>
-            <input
-              id="service-cost"
-              name="cost"
-              type="number"
-              step="0.01"
-              defaultValue={editingServiceLog?.totalCost ?? ""}
-              required
-              className={styles.input}
-            />
-          </div>
+          <FloatingField
+            id="service-cost"
+            name="cost"
+            type="number"
+            label="TOTAL COST ($)"
+            step="0.01"
+            defaultValue={editingServiceLog?.totalCost ?? ""}
+            required
+          />
           <div className={`${styles.fieldGroup} ${styles.fieldGroupBottom}`}>
             <div className={styles.checkRow}>
               <input
@@ -153,19 +126,14 @@ export const ServiceLogModal = memo(function ServiceLogModal() {
           </div>
         </div>
         {reimbursable && (
-          <div className={styles.fieldGroup}>
-            <label htmlFor="service-reimbursement" className={styles.label}>
-              REIMBURSEMENT AMOUNT ($)
-            </label>
-            <input
-              id="service-reimbursement"
-              name="reimbursementAmount"
-              type="number"
-              step="0.01"
-              defaultValue={editingServiceLog?.reimbursementAmount ?? ""}
-              className={styles.input}
-            />
-          </div>
+          <FloatingField
+            id="service-reimbursement"
+            name="reimbursementAmount"
+            type="number"
+            label="REIMBURSEMENT AMOUNT ($)"
+            step="0.01"
+            defaultValue={editingServiceLog?.reimbursementAmount ?? ""}
+          />
         )}
         <button type="submit" className={`${styles.retroBtn} ${styles.modalSubmitSecondary}`}>
           {isEditing ? "SAVE CHANGES" : "SAVE SERVICE LOG"}
