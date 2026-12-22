@@ -60,7 +60,7 @@ export const FuelLogModal = memo(function FuelLogModal() {
   return (
     <Modal
       titleId="fuel-modal-title"
-      title={isEditing ? "EDIT FUEL LOG" : "FUEL SYNTHESIS"}
+      title={isEditing ? "EDIT FUEL LOG" : "ADD FUEL LOG"}
       onClose={closeModal}
     >
       <form onSubmit={onSubmit} className={styles.modalForm}>

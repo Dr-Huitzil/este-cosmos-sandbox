@@ -2,6 +2,7 @@
 /* All color values use HSL triplets so they can be composed with / opacity syntax if needed */
 
 :root {
+  color-scheme: light;
   /* ── Light Mode ── */
   --background: 180 20% 95%;
   --foreground: 250 20% 15%;
@@ -96,6 +97,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* ── Dark Mode — true OLED #000 black canvas with lifted neutral surfaces ── */
   --background: 0 0% 0%;
   --foreground: 0 0% 96%;
