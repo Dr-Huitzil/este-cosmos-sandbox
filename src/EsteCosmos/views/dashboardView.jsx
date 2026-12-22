@@ -37,29 +37,43 @@ function formatRemainingSubtitle(remainingMiles, unitSystem) {
   if (remainingMiles === null || remainingMiles === undefined) return null;
   const unit = distanceUnitLabel(unitSystem);
   const absText = formatDistance(Math.abs(remainingMiles), unitSystem);
-  return remainingMiles <= 0 ? `Overdue by ${absText} ${unit}` : `${absText} ${unit} remaining`;
+  return remainingMiles <= 0
+    ? `Overdue by ${absText} ${unit}`
+    : `${absText} ${unit} remaining`;
 }
 
 function getReminderStatus(item, currentOdometer, unitSystem) {
   const parts = [];
   let isDue = false;
-  if (item.intervalMiles && typeof item.lastServiceOdometer === "number" && currentOdometer !== null) {
-    const remaining = Math.round(item.intervalMiles - (currentOdometer - item.lastServiceOdometer));
+  if (
+    item.intervalMiles &&
+    typeof item.lastServiceOdometer === "number" &&
+    currentOdometer !== null
+  ) {
+    const remaining = Math.round(
+      item.intervalMiles - (currentOdometer - item.lastServiceOdometer),
+    );
     const unit = distanceUnitLabel(unitSystem);
     if (remaining <= 0) {
       isDue = true;
-      parts.push(`Overdue ${formatDistance(Math.abs(remaining), unitSystem)} ${unit}`);
+      parts.push(
+        `Overdue ${formatDistance(Math.abs(remaining), unitSystem)} ${unit}`,
+      );
     } else {
       parts.push(`${formatDistance(remaining, unitSystem)} ${unit} left`);
     }
   } else if (item.intervalMiles) {
-    parts.push(`Every ${formatDistance(item.intervalMiles, unitSystem)} ${distanceUnitLabel(unitSystem)}`);
+    parts.push(
+      `Every ${formatDistance(item.intervalMiles, unitSystem)} ${distanceUnitLabel(unitSystem)}`,
+    );
   }
 
   if (item.dueDate) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const diffDays = Math.round((parseLocalDate(item.dueDate).getTime() - today.getTime()) / 86_400_000);
+    const diffDays = Math.round(
+      (parseLocalDate(item.dueDate).getTime() - today.getTime()) / 86_400_000,
+    );
     if (diffDays < 0) {
       isDue = true;
       parts.push(`${Math.abs(diffDays)}d overdue`);
@@ -110,7 +124,8 @@ export const DashboardView = memo(function DashboardView() {
   const activeTabLabel = DASHBOARD_TABS[activeTabIndex].label;
 
   const stepTab = (delta) => {
-    const nextIdx = (activeTabIndex + delta + DASHBOARD_TABS.length) % DASHBOARD_TABS.length;
+    const nextIdx =
+      (activeTabIndex + delta + DASHBOARD_TABS.length) % DASHBOARD_TABS.length;
     setActiveTab(DASHBOARD_TABS[nextIdx].id);
   };
 
@@ -128,7 +143,9 @@ export const DashboardView = memo(function DashboardView() {
             <div
               key={alert.id}
               className={`${styles.alertBox} ${
-                alert.variant === "destructive" ? styles.alertDestructive : styles.alertWarning
+                alert.variant === "destructive"
+                  ? styles.alertDestructive
+                  : styles.alertWarning
               }`}
             >
               <AlertTriangle className={styles.alertIcon} />
@@ -143,7 +160,6 @@ export const DashboardView = memo(function DashboardView() {
 
       <section className={styles.fleetSection}>
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>ACTIVE GARAGE</h2>
           <button
             type="button"
             className={sharedStyles.retroBtn}
@@ -158,7 +174,8 @@ export const DashboardView = memo(function DashboardView() {
             <Rocket size={40} className={styles.emptyHangarIcon} />
             <h3 className={styles.emptyHangarTitle}>NO VEHICLES ADDED</h3>
             <p className={styles.emptyHangarDesc}>
-              Add your first vehicle to start tracking fuel, maintenance, tire pressure, and reimbursements.
+              Add your first vehicle to start tracking fuel, maintenance, tire
+              pressure, and reimbursements.
             </p>
             <button
               type="button"
@@ -199,7 +216,9 @@ export const DashboardView = memo(function DashboardView() {
               >
                 <ChevronLeft size={24} />
               </button>
-              <div className={`${styles.tabBtn} ${styles.tabBtnActive} ${styles.carouselLabel}`}>
+              <div
+                className={`${styles.tabBtn} ${styles.tabBtnActive} ${styles.carouselLabel}`}
+              >
                 {activeTabLabel}
               </div>
               <button
@@ -226,28 +245,42 @@ export const DashboardView = memo(function DashboardView() {
               ))}
             </div>
 
-            {activeTab === "fuel" && <FuelLogTable entries={sortedFuelEntries} compact />}
+            {activeTab === "fuel" && (
+              <FuelLogTable entries={sortedFuelEntries} compact />
+            )}
             {activeTab === "maintenance" && (
               <ServiceLogTable entries={sortedServiceEntries} compact />
             )}
             {activeTab === "tires" && (
-              <TireHistory entries={sortedTireEntries} compact lowPsi={lowTirePsi} />
+              <TireHistory
+                entries={sortedTireEntries}
+                compact
+                lowPsi={lowTirePsi}
+              />
             )}
           </div>
 
           <aside className={styles.diagnosticsAside}>
-            <div className={`${sharedStyles.retroCard} ${styles.diagnosticsCard}`}>
+            <div
+              className={`${sharedStyles.retroCard} ${styles.diagnosticsCard}`}
+            >
               <h3 className={styles.diagnosticsTitle}>DIAGNOSTICS</h3>
               <div className={styles.diagnosticsBody}>
                 <HealthIndicator
                   label="ENGINE OIL"
                   value={oilHealth}
-                  subtitle={formatRemainingSubtitle(oilRemainingMiles, unitSystem)}
+                  subtitle={formatRemainingSubtitle(
+                    oilRemainingMiles,
+                    unitSystem,
+                  )}
                 />
                 <HealthIndicator
                   label="TIRE ROTATION"
                   value={tireHealth}
-                  subtitle={formatRemainingSubtitle(tireRemainingMiles, unitSystem)}
+                  subtitle={formatRemainingSubtitle(
+                    tireRemainingMiles,
+                    unitSystem,
+                  )}
                 />
                 <div className={diagStyles.hullSection}>
                   <h4 className={diagStyles.hullTitle}>
@@ -281,17 +314,19 @@ export const DashboardView = memo(function DashboardView() {
                       />
                     </div>
                   ) : (
-                    <p className={diagStyles.hullNoData}>No tire pressure data logged.</p>
+                    <p className={diagStyles.hullNoData}>
+                      No tire pressure data logged.
+                    </p>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className={`${sharedStyles.retroCard} ${styles.remindersCard}`}>
+            <div
+              className={`${sharedStyles.retroCard} ${styles.remindersCard}`}
+            >
               <div className={styles.remindersHeader}>
-                <h3 className={styles.remindersTitle}>
-                  REMINDERS
-                </h3>
+                <h3 className={styles.remindersTitle}>REMINDERS</h3>
                 <button
                   type="button"
                   className={styles.reminderAddBtn}
@@ -302,12 +337,17 @@ export const DashboardView = memo(function DashboardView() {
               </div>
               {sortedMaintenanceItems.length === 0 ? (
                 <p className={styles.remindersEmpty}>
-                  Add custom schedules like air filter, brakes, coolant, or registration.
+                  Add custom schedules like air filter, brakes, coolant, or
+                  registration.
                 </p>
               ) : (
                 <ul className={styles.remindersList}>
                   {sortedMaintenanceItems.map((item) => {
-                    const status = getReminderStatus(item, currentOdometer, unitSystem);
+                    const status = getReminderStatus(
+                      item,
+                      currentOdometer,
+                      unitSystem,
+                    );
                     return (
                       <li
                         key={item.id}
@@ -316,9 +356,13 @@ export const DashboardView = memo(function DashboardView() {
                         }`}
                       >
                         <div className={styles.reminderInfo}>
-                          <span className={styles.reminderName}>{item.name}</span>
+                          <span className={styles.reminderName}>
+                            {item.name}
+                          </span>
                           {status.text && (
-                            <span className={styles.reminderStatus}>{status.text}</span>
+                            <span className={styles.reminderStatus}>
+                              {status.text}
+                            </span>
                           )}
                         </div>
                         <div className={styles.reminderActions}>
