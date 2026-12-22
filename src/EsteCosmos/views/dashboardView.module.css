@@ -357,6 +357,66 @@
   color: hsl(var(--destructive));
 }
 
+/* ─── Vehicle Info / Specs Card ───────────────────────────────────────────── */
+
+.specsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.specsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.625rem;
+  margin: 0;
+}
+
+.specItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.7rem;
+  border: var(--border-md);
+  background-color: hsl(var(--muted) / 0.55);
+  min-width: 0;
+}
+
+.specLabel {
+  font-size: var(--text-xs);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: hsl(var(--muted-foreground));
+}
+
+.specValue {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: hsl(var(--foreground));
+  overflow-wrap: anywhere;
+}
+
+.specNotesBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: var(--border-md);
+  background-color: hsl(var(--muted) / 0.55);
+}
+
+.specNotesText {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: hsl(var(--foreground));
+}
+
 /* ─── Responsive Breakpoints ────────────────────────────────────────────────── */
 
 @media (min-width: 640px) {

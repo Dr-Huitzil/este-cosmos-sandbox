@@ -40,6 +40,7 @@ export function FleetProvider({ children }) {
     handleSelectVehicle,
     handleAddVehicle,
     handleUpdateVehicle,
+    handleUpdateVehicleSpecs,
     handleDeleteVehicle,
   } = useVehicles({ user, firestore, toast, unitSystem, onCloseModal: closeModal });
 
@@ -123,6 +124,7 @@ export function FleetProvider({ children }) {
       handleSelectVehicle,
       handleAddVehicle,
       handleUpdateVehicle,
+      handleUpdateVehicleSpecs,
       handleDeleteVehicle,
       handleAddFuelLog,
       handleUpdateFuelLog,
@@ -158,6 +160,7 @@ export function FleetProvider({ children }) {
       handleSelectVehicle,
       handleAddVehicle,
       handleUpdateVehicle,
+      handleUpdateVehicleSpecs,
       handleDeleteVehicle,
       handleAddFuelLog,
       handleUpdateFuelLog,

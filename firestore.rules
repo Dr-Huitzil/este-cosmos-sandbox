@@ -38,7 +38,15 @@ service cloud.firestore {
           && isOptionalNumber(request.resource.data, 'targetPsi', 10, 150)
           && isOptionalNumber(request.resource.data, 'tankCapacity', 0.1, 500)
           && isOptionalString(request.resource.data, 'fuelType', 40)
-          && isOptionalNumber(request.resource.data, 'latestOdometer', 0, 9999999);
+          && isOptionalNumber(request.resource.data, 'latestOdometer', 0, 9999999)
+          && isOptionalString(request.resource.data, 'oilType', 80)
+          && isOptionalString(request.resource.data, 'oilCapacity', 40)
+          && isOptionalString(request.resource.data, 'oilFilterNumber', 80)
+          && isOptionalString(request.resource.data, 'airFilterNumber', 80)
+          && isOptionalString(request.resource.data, 'cabinFilterNumber', 80)
+          && isOptionalString(request.resource.data, 'tireSize', 40)
+          && isOptionalString(request.resource.data, 'wiperBlades', 60)
+          && isOptionalString(request.resource.data, 'vehicleNotes', 500);
 
         match /fuelEntries/{entryId} {
           allow read, delete: if isOwner(userId);

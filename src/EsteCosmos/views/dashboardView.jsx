@@ -17,6 +17,7 @@ import {
   TireHistory,
 } from "@/EsteCosmos/components/diagnosticsPanel";
 import { HoldToConfirmButton } from "@/ui/holdToConfirmButton";
+import { VEHICLE_SPEC_FIELDS } from "@/util/constants";
 import { formatCurrency, parseLocalDate } from "@/util/fuel-utils";
 import { distanceUnitLabel, formatDistance, formatVolume } from "@/util/units";
 import { useNavigation, useModal, useTheme } from "@/contexts/ui/contexts";
@@ -149,6 +150,11 @@ export const DashboardView = memo(function DashboardView() {
     : null;
 
   const latestTire = sortedTireEntries.length > 0 ? sortedTireEntries[0] : null;
+  const populatedSpecs = VEHICLE_SPEC_FIELDS.filter(
+    (field) => !field.multiline && selectedVehicle?.[field.key]?.trim(),
+  );
+  const vehicleNotes = selectedVehicle?.vehicleNotes?.trim() || "";
+  const hasAnySpecs = populatedSpecs.length > 0 || Boolean(vehicleNotes);
   const activeTabIndex = Math.max(
     0,
     DASHBOARD_TABS.findIndex((t) => t.id === activeTab),
@@ -427,6 +433,45 @@ export const DashboardView = memo(function DashboardView() {
                     );
                   })}
                 </ul>
+              )}
+            </div>
+            <div
+              className={`${sharedStyles.retroCard} ${styles.remindersCard}`}
+            >
+              <div className={styles.remindersHeader}>
+                <h3 className={styles.remindersTitle}>VEHICLE INFO</h3>
+                <button
+                  type="button"
+                  className={styles.reminderAddBtn}
+                  aria-label={hasAnySpecs ? "Edit vehicle info" : "Add vehicle info"}
+                  onClick={() => openModal("specs", selectedVehicle)}
+                >
+                  {hasAnySpecs ? "EDIT" : "+ ADD"}
+                </button>
+              </div>
+              {!hasAnySpecs ? (
+                <p className={styles.remindersEmpty}>
+                  Save oil type, oil filter #, air/cabin filters, tire size, and notes.
+                </p>
+              ) : (
+                <div className={styles.specsBody}>
+                  {populatedSpecs.length > 0 && (
+                    <dl className={styles.specsGrid}>
+                      {populatedSpecs.map((field) => (
+                        <div key={field.key} className={styles.specItem}>
+                          <dt className={styles.specLabel}>{field.label}</dt>
+                          <dd className={styles.specValue}>{selectedVehicle[field.key]}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {vehicleNotes && (
+                    <div className={styles.specNotesBox}>
+                      <span className={styles.specLabel}>OTHER SPECS &amp; NOTES</span>
+                      <p className={styles.specNotesText}>{vehicleNotes}</p>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </aside>

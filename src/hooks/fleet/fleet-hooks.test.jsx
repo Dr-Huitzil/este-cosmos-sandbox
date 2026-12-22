@@ -135,3 +135,58 @@ describe("useFuel add entry Firestore safety", () => {
     expect(onCloseModal).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useVehicles handleUpdateVehicleSpecs", () => {
+  beforeEach(() => {
+    updateDocumentNonBlocking.mockClear();
+  });
+
+  it("saves trimmed vehicle spec fields and closes the modal", () => {
+    const toast = vi.fn();
+    const onCloseModal = vi.fn();
+    const { result } = renderHook(() =>
+      useVehicles({ user: { uid: "u1" }, firestore: {}, toast, onCloseModal }),
+    );
+
+    const form = document.createElement("form");
+    const fields = {
+      oilType: "  0W-20 Synthetic ",
+      oilCapacity: " 4.7 qt ",
+      oilFilterNumber: " XG7317 ",
+      airFilterNumber: "",
+      cabinFilterNumber: "CF10134",
+      tireSize: "215/55R17",
+      wiperBlades: '26" / 18"',
+      vehicleNotes: "NGK Iridium plugs",
+    };
+    for (const [name, value] of Object.entries(fields)) {
+      const input = document.createElement("input");
+      input.name = name;
+      input.value = value;
+      form.appendChild(input);
+    }
+
+    act(() => {
+      result.current.handleUpdateVehicleSpecs("v1", {
+        preventDefault: vi.fn(),
+        currentTarget: form,
+      });
+    });
+
+    expect(updateDocumentNonBlocking).toHaveBeenCalledTimes(1);
+    expect(updateDocumentNonBlocking.mock.calls[0][1]).toEqual({
+      oilType: "0W-20 Synthetic",
+      oilCapacity: "4.7 qt",
+      oilFilterNumber: "XG7317",
+      airFilterNumber: "",
+      cabinFilterNumber: "CF10134",
+      tireSize: "215/55R17",
+      wiperBlades: '26" / 18"',
+      vehicleNotes: "NGK Iridium plugs",
+    });
+    expect(onCloseModal).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "VEHICLE INFO SAVED" }),
+    );
+  });
+});

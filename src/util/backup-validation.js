@@ -1,6 +1,7 @@
 /**
  * Validation and CSV serialization utilities for fleet backup/export.
  */
+import { VEHICLE_SPEC_FIELDS } from "./constants";
 
 const isFiniteInRange = (val, min, max) =>
   typeof val === "number" && Number.isFinite(val) && val >= min && val <= max;
@@ -47,6 +48,11 @@ export function validateVehicleRecord(raw) {
   }
   if (raw.averageMpg !== undefined && raw.averageMpg !== null) {
     record.averageMpg = String(raw.averageMpg).slice(0, 16);
+  }
+  for (const field of VEHICLE_SPEC_FIELDS) {
+    if (typeof raw[field.key] === "string") {
+      record[field.key] = cleanString(raw[field.key], field.maxLength);
+    }
   }
   return record;
 }

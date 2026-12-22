@@ -38,6 +38,7 @@ const SettingsView = lazy(() => import("@/EsteCosmos/views/settingsView"));
 
 const MODAL_COMPONENTS = {
   vehicle: lazy(() => import("@/EsteCosmos/modals/vehicleModal")),
+  specs: lazy(() => import("@/EsteCosmos/modals/vehicleSpecsModal")),
   fuel: lazy(() => import("@/EsteCosmos/modals/fuelLogModal")),
   service: lazy(() => import("@/EsteCosmos/modals/serviceLogModal")),
   tire: lazy(() => import("@/EsteCosmos/modals/tireLogModal")),

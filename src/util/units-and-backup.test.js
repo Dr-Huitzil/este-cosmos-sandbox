@@ -53,6 +53,9 @@ describe("backup validation and CSV serialization", () => {
           year: 2022,
           oilIntervalMiles: 6000,
           targetPsi: 35,
+          oilType: "  0W-20 Full Synthetic  ",
+          oilFilterNumber: "15400-PLM-A02",
+          tireSize: "225/45R17",
           fuelEntries: [
             {
               id: "f-1",
@@ -91,6 +94,9 @@ describe("backup validation and CSV serialization", () => {
     const result = validateBackupPayload(payload);
     expect(result.vehicles).toHaveLength(1);
     expect(result.vehicles[0].data.oilIntervalMiles).toBe(6000);
+    expect(result.vehicles[0].data.oilType).toBe("0W-20 Full Synthetic");
+    expect(result.vehicles[0].data.oilFilterNumber).toBe("15400-PLM-A02");
+    expect(result.vehicles[0].data.tireSize).toBe("225/45R17");
     expect(result.vehicles[0].subcollections.fuelEntries).toHaveLength(1);
     expect(result.vehicles[0].subcollections.fuelEntries[0].data.notes).toBe("Highway");
     expect(result.vehicles[0].subcollections.reclaimEntries).toHaveLength(1);

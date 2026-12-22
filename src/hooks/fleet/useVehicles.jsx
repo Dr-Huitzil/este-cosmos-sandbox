@@ -11,6 +11,7 @@ import {
   DEFAULT_LOW_TIRE_PSI,
   DEFAULT_OIL_INTERVAL_MILES,
   DEFAULT_TIRE_ROTATION_INTERVAL_MILES,
+  VEHICLE_SPEC_FIELDS,
 } from "@/util/constants";
 import {
   distanceToCanonicalMiles,
@@ -214,6 +215,26 @@ export function useVehicles({ user, firestore, toast, unitSystem = "imperial", o
     [userId, firestore, parseVehicleForm, toast, onCloseModal],
   );
 
+  const handleUpdateVehicleSpecs = useCallback(
+    (vehicleId, e) => {
+      e.preventDefault();
+      if (!userId || !firestore || !vehicleId) return;
+      const fd = new FormData(e.currentTarget);
+      const updates = {};
+      for (const field of VEHICLE_SPEC_FIELDS) {
+        updates[field.key] = String(fd.get(field.key) ?? "")
+          .trim()
+          .slice(0, field.maxLength);
+      }
+
+      const vehicleRef = doc(firestore, "userProfiles", userId, "vehicles", vehicleId);
+      updateDocumentNonBlocking(vehicleRef, updates);
+      onCloseModal?.();
+      toast({ title: "VEHICLE INFO SAVED", description: "Reference specs updated." });
+    },
+    [userId, firestore, toast, onCloseModal],
+  );
+
   const handleDeleteVehicle = useCallback(
     (vehicle) => {
       if (!userId || !firestore || !vehicle?.id) return;
@@ -271,6 +292,7 @@ export function useVehicles({ user, firestore, toast, unitSystem = "imperial", o
     handleSelectVehicle,
     handleAddVehicle,
     handleUpdateVehicle,
+    handleUpdateVehicleSpecs,
     handleDeleteVehicle,
   };
 }
