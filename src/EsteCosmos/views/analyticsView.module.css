@@ -80,27 +80,30 @@
 
 .analyticsControls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: 100%;
 }
 
 .scopeToggle {
   display: inline-flex;
+  flex: 0 0 auto;
   border: var(--border-lg);
   box-shadow: var(--shadow-md);
 }
 
 .scopeBtn {
   height: 2.5rem;
-  padding: 0 0.875rem;
+  padding: 0 0.6rem;
   background-color: hsl(var(--card));
   color: hsl(var(--foreground));
   border: none;
   font-family: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 900;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -290,17 +293,21 @@
 
 .rangeSelect {
   height: 3rem;
-  padding: 0 1rem;
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  max-width: 12.5rem;
+  padding: 0 0.625rem;
   background-color: hsl(var(--card));
   border: var(--border-lg);
   box-shadow: var(--shadow-md);
   color: hsl(var(--foreground));
   font-weight: 900;
-  font-size: var(--text-base);
+  font-size: var(--text-xs);
   text-transform: uppercase;
+  text-overflow: ellipsis;
   cursor: pointer;
   appearance: none;
-  min-width: 12rem;
 }
 
 /* ─── Responsive Breakpoints ────────────────────────────────────────────────── */
@@ -310,6 +317,25 @@
     flex-direction: row;
     align-items: flex-end;
     justify-content: space-between;
+  }
+
+  .analyticsControls {
+    width: auto;
+    gap: 0.75rem;
+  }
+
+  .scopeBtn {
+    padding: 0 0.875rem;
+    font-size: var(--text-sm);
+  }
+
+  .rangeSelect {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 11.5rem;
+    max-width: none;
+    padding: 0 1rem;
+    font-size: var(--text-base);
   }
 
   .kpiStrip {
