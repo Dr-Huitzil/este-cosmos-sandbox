@@ -266,6 +266,47 @@
   box-shadow: var(--shadow-xs);
 }
 
+.effCell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.mlBadge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid hsl(var(--foreground));
+  line-height: 1.25;
+  cursor: help;
+}
+
+.mlBadgeAlert {
+  background-color: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}
+
+.mlBadgeWarn {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.mlBadgeArtifact {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  border-style: dashed;
+}
+
+.mlBadgePeak {
+  background-color: hsl(var(--third));
+  color: hsl(var(--third-foreground));
+}
+
 .partialLabel {
   font-size: var(--text-2xs);
   font-weight: 700;

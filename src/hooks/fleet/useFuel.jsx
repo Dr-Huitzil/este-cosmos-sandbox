@@ -1,6 +1,7 @@
 import { useMemo, useEffect, useRef, useCallback } from "react";
 import { doc, writeBatch } from "firebase/firestore";
 import { calculateAverageMPG, calculateMPG, sortFuelEntries } from "@/util/fuel-utils";
+import { scoreSingleFillUp } from "@/util/telemetry-ml";
 import { distanceToCanonicalMiles, volumeToCanonicalGallons } from "@/util/units";
 import { updateDocumentNonBlocking } from "@/firebase";
 import { useVehicleSubcollection } from "./useVehicleSubcollection";
@@ -66,7 +67,7 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, unitSystem 
         fuelEntriesRef.current,
       );
 
-      return {
+      const entryData = {
         day,
         odometer: odo,
         fuelQuantity: qty,
@@ -76,6 +77,16 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, unitSystem 
         notes,
         isFull: fullFlag,
         mileage,
+      };
+      const ml = scoreSingleFillUp(
+        existingId ? { id: existingId, ...entryData } : entryData,
+        fuelEntriesRef.current,
+      );
+
+      return {
+        ...entryData,
+        anomalyScore: ml.status === "partial" || ml.status === "calibrating" ? null : ml.score,
+        anomalyStatus: ml.status,
       };
     },
     [toast, unitSystem],
@@ -101,6 +112,19 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, unitSystem 
       let nextEntries = current;
       if (action === "add") {
         nextEntries = [...current, { id: "__pending__", ...entry }];
+        const ml = scoreSingleFillUp({ id: "__pending__", ...entry }, current);
+        if (ml.status === "degradation") {
+          toast({
+            variant: "destructive",
+            title: "EFFICIENCY DROP DETECTED",
+            description: `${ml.mpg.toFixed(1)} MPG — ${ml.reason}.`,
+          });
+        } else if (ml.status === "artifact") {
+          toast({
+            title: "CHECK FILL-UP LOG",
+            description: ml.reason,
+          });
+        }
       } else if (action === "update") {
         nextEntries = current.map((e) => (e.id === entryId ? { ...e, ...entry } : e));
       } else if (action === "delete") {
@@ -110,7 +134,7 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, unitSystem 
       }
       syncVehicleSummary(nextEntries);
     },
-    [syncVehicleSummary],
+    [syncVehicleSummary, toast],
   );
 
   const {

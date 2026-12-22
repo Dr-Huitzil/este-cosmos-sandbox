@@ -47,6 +47,168 @@
   color: hsl(var(--third-text));
 }
 
+.kpiDanger {
+  color: hsl(var(--destructive));
+}
+
+.kpiSub {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  color: hsl(var(--muted-foreground));
+  text-transform: uppercase;
+}
+
+.chartHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  border-bottom: var(--border-lg);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.chartTitleFlush {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.artifactToggle {
+  padding: 0.25rem 0.55rem;
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  border: var(--border-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.artifactToggleActive {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+}
+
+.trendPill {
+  padding: 0.2rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: var(--border-sm);
+}
+
+.trendDeclining {
+  background-color: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}
+
+.trendImproving {
+  background-color: hsl(var(--third));
+  color: hsl(var(--third-foreground));
+}
+
+.trendStable {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+.mlStatGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-bottom: 1.25rem;
+}
+
+.mlStat {
+  padding: 0.625rem 0.75rem;
+  border: var(--border-sm);
+  background-color: hsl(var(--muted) / 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mlStatLabel {
+  font-size: var(--text-2xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+
+.mlStatVal {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+}
+
+.mlEventList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mlEventRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.625rem;
+  border: var(--border-sm);
+  background-color: hsl(var(--card));
+}
+
+.mlEventMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.mlEventDate {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 800;
+  color: hsl(var(--foreground));
+}
+
+.mlEventReason {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mlEventTag {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 900;
+  padding: 0.1rem 0.4rem;
+  border: var(--border-sm);
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+.mlEmptyText {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+
 .chartRow,
 .analyticsBottomRow {
   display: grid;

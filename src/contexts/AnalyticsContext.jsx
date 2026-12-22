@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { useFleet } from "./useFleet";
 import { calculateHealth, calculateMPG, parseLocalDate } from "@/util/fuel-utils";
+import { analyzeTelemetry } from "@/util/telemetry-ml";
 import {
   DEFAULT_LOW_TIRE_PSI,
   DEFAULT_OIL_INTERVAL_MILES,
@@ -72,6 +73,15 @@ export function AnalyticsProvider({ children }) {
     return Math.round(tireRotationIntervalMiles - (currentOdometer - last.odometerReading));
   }, [sortedServiceEntries, currentOdometer, tireRotationIntervalMiles]);
 
+  const mlDiagnostics = useMemo(
+    () =>
+      analyzeTelemetry(fuelEntries, {
+        vehicle: selectedVehicle,
+        serviceEntries,
+      }),
+    [fuelEntries, selectedVehicle, serviceEntries],
+  );
+
   const alerts = useMemo(() => {
     const list = [];
     if (!selectedVehicle) return list;
@@ -102,8 +112,30 @@ export function AnalyticsProvider({ children }) {
         });
       }
     }
+
+    const { drift, entries: mlEntries } = mlDiagnostics;
+    const latestScored = [...mlEntries].reverse().find((e) => e.status !== "artifact");
+    if (drift.trendStatus === "declining") {
+      const desc =
+        drift.yoYDeltaPct !== null
+          ? `Efficiency down ${Math.abs(drift.yoYDeltaMpg).toFixed(1)} MPG (${drift.yoYDeltaPct}%) year-over-year. Check tires, filters, or hybrid/engine tune.`
+          : `Efficiency trending ${drift.slopePer10kMiles.toFixed(1)} MPG per 10k mi. Check tires, filters, or engine tune.`;
+      list.push({
+        id: "ml-drift",
+        title: "EFFICIENCY TREND DECLINING",
+        description: desc,
+        variant: "warning",
+      });
+    } else if (latestScored && latestScored.status === "degradation") {
+      list.push({
+        id: "ml-anomaly",
+        title: "RECENT EFFICIENCY DROP",
+        description: `${latestScored.day}: ${latestScored.mpg.toFixed(1)} MPG (${latestScored.reason}).`,
+        variant: "warning",
+      });
+    }
     return list;
-  }, [selectedVehicle, oilHealth, oilIntervalMiles, sortedTireEntries, lowTirePsi]);
+  }, [selectedVehicle, oilHealth, oilIntervalMiles, sortedTireEntries, lowTirePsi, mlDiagnostics]);
 
   const filteredFuel = useMemo(
     () => filterByRange(fuelEntries, "day", analyticsRange),
@@ -129,13 +161,18 @@ export function AnalyticsProvider({ children }) {
       .map((e) => ({
         entry: e,
         mpg: calculateMPG(e, fuelEntries),
+        ml: e.id ? mlDiagnostics.entryById.get(e.id) || null : null,
       }))
       .filter(({ mpg }) => mpg > 0)
-      .map(({ entry: e, mpg }) => ({
+      .map(({ entry: e, mpg, ml }) => ({
+        id: e.id,
         date: shortDateFormatter.format(parseLocalDate(e.day)),
         mpg,
+        status: ml?.status || "calibrating",
+        reason: ml?.reason || "",
+        isArtifact: ml?.status === "artifact",
       }));
-  }, [filteredFuel, fuelEntries]);
+  }, [filteredFuel, fuelEntries, mlDiagnostics]);
 
   const priceTrendData = useMemo(() => {
     const sorted = [...filteredFuel].sort(
@@ -213,6 +250,7 @@ export function AnalyticsProvider({ children }) {
       tireRotationIntervalMiles,
       lowTirePsi,
       alerts,
+      mlDiagnostics,
       fuelEfficiencyData,
       priceTrendData,
       maintenanceSpendData,
@@ -230,6 +268,7 @@ export function AnalyticsProvider({ children }) {
       tireRotationIntervalMiles,
       lowTirePsi,
       alerts,
+      mlDiagnostics,
       fuelEfficiencyData,
       priceTrendData,
       maintenanceSpendData,

@@ -49,8 +49,7 @@ src/
 ├── firebase/                # Firebase init (persistent cache), auth/user provider, non-blocking CRUD, error bus
 ├── hooks/                   # ToastProvider, useDocumentMeta, useEpaMenu, useFleetBackup, fleet/* CRUD hooks
 ├── ui/                      # ErrorBoundary, ConsentBanner, SwUpdateToast, FormError, Modal, TableControls, SwipeActionRow, HoldToConfirmButton, NumberOdometer, Toaster
-└── util/                    # fuel-utils, units, backup-validation, constants, themes, storage, analytics
-functions/                   # Retained Edge Impulse TinyML Cloud Functions backend (pending offline Web Worker migration)
+└── util/                    # fuel-utils, telemetry-ml, units, backup-validation, constants, themes, storage, analytics
 public/                      # favicon set, icon-192/512, apple-touch-icon, og-image.png, manifest.webmanifest, sw.js, robots.txt, sitemap.xml
 ```
 

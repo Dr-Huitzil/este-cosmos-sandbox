@@ -88,9 +88,11 @@ export const AnalyticsView = memo(function AnalyticsView() {
     priceTrendData,
     maintenanceSpendData,
     reimbursementStats,
+    mlDiagnostics,
   } = useAnalytics();
 
   const [scope, setScope] = useState("vehicle"); // "vehicle" | "fleet"
+  const [excludeArtifacts, setExcludeArtifacts] = useState(true);
   const [fleetSnapshot, setFleetSnapshot] = useState(null); // array of { vehicle, fuel, service, reclaim }
   const [loadingFleet, setLoadingFleet] = useState(false);
 
@@ -135,14 +137,36 @@ export const AnalyticsView = memo(function AnalyticsView() {
   const distUnit = distanceUnitLabel(unitSystem);
   const volUnit = volumeUnitLabel(unitSystem);
 
+  const artifactCountInRange = useMemo(
+    () => fuelEfficiencyData.filter((d) => d.isArtifact).length,
+    [fuelEfficiencyData],
+  );
+
   const chartEfficiencyData = useMemo(
     () =>
-      fuelEfficiencyData.map((d) => ({
-        date: d.date,
-        efficiency: convertEfficiency(d.mpg, unitSystem),
-      })),
-    [fuelEfficiencyData, unitSystem],
+      fuelEfficiencyData
+        .filter((d) => (!excludeArtifacts || !d.isArtifact))
+        .map((d) => ({
+          date: d.date,
+          efficiency: convertEfficiency(d.mpg, unitSystem),
+          reason: d.reason,
+        })),
+    [fuelEfficiencyData, excludeArtifacts, unitSystem],
   );
+
+  const flaggedMlEntries = useMemo(() => {
+    if (!mlDiagnostics?.entries) return [];
+    return [...mlDiagnostics.entries]
+      .filter(
+        (e) =>
+          e.status === "degradation" ||
+          e.status === "watch" ||
+          e.status === "artifact" ||
+          e.status === "high_efficiency",
+      )
+      .reverse()
+      .slice(0, 6);
+  }, [mlDiagnostics]);
 
   const chartPriceData = useMemo(
     () =>
@@ -358,7 +382,22 @@ export const AnalyticsView = memo(function AnalyticsView() {
 
           <div className={styles.chartRow}>
             <div className={`${sharedStyles.retroCard} ${styles.chartCard}`}>
-              <h3 className={styles.chartTitle}>EFFICIENCY ({effUnit.toUpperCase()})</h3>
+              <div className={styles.chartHeaderRow}>
+                <h3 className={`${styles.chartTitle} ${styles.chartTitleFlush}`}>
+                  EFFICIENCY ({effUnit.toUpperCase()})
+                </h3>
+                {artifactCountInRange > 0 && (
+                  <button
+                    type="button"
+                    className={`${styles.artifactToggle} ${excludeArtifacts ? styles.artifactToggleActive : ""}`}
+                    onClick={() => setExcludeArtifacts((prev) => !prev)}
+                  >
+                    {excludeArtifacts
+                      ? `ARTIFACTS HIDDEN (${artifactCountInRange})`
+                      : `SHOWING ARTIFACTS (${artifactCountInRange})`}
+                  </button>
+                )}
+              </div>
               <div className={styles.chartArea}>
                 {chartEfficiencyData.length > 1 ? (
                   <ResponsiveContainer width="100%" height="100%">
@@ -513,6 +552,194 @@ export const AnalyticsView = memo(function AnalyticsView() {
               </div>
             </div>
           </div>
+          {/* Offline ML Diagnostics & Forecast */}
+          {mlDiagnostics && mlDiagnostics.summary.totalFullFills > 0 && (
+            <>
+              {mlDiagnostics.forecast && (
+                <div className={styles.kpiStrip}>
+                  <div className={`${sharedStyles.retroCard} ${styles.kpiCard}`}>
+                    <span className={styles.kpiLabel}>NEXT FILL-UP (EST.)</span>
+                    <span className={styles.kpiValue}>
+                      {mlDiagnostics.forecast.nextFillInDays <= 0
+                        ? "DUE NOW"
+                        : `${mlDiagnostics.forecast.nextFillInDays}D`}
+                    </span>
+                    <span className={styles.kpiSub}>
+                      {mlDiagnostics.forecast.nextFillDate}
+                      {mlDiagnostics.forecast.expectedFillCost > 0
+                        ? ` · ~${formatCurrency(mlDiagnostics.forecast.expectedFillCost)}`
+                        : ""}
+                    </span>
+                  </div>
+                  <div className={`${sharedStyles.retroCard} ${styles.kpiCard}`}>
+                    <span className={styles.kpiLabel}>EST. MONTHLY FUEL</span>
+                    <span className={styles.kpiValue}>
+                      {mlDiagnostics.forecast.projectedMonthlyFuelSpend > 0
+                        ? formatCurrency(mlDiagnostics.forecast.projectedMonthlyFuelSpend)
+                        : "—"}
+                    </span>
+                    <span className={styles.kpiSub}>
+                      {mlDiagnostics.summary.recentMpg > 0
+                        ? `Recent ${formatEfficiency(mlDiagnostics.summary.recentMpg, unitSystem)}`
+                        : "Calibrating"}
+                    </span>
+                  </div>
+                  <div className={`${sharedStyles.retroCard} ${styles.kpiCard}`}>
+                    <span className={styles.kpiLabel}>DRIVING PACE</span>
+                    <span className={styles.kpiValue}>
+                      {formatDistance(mlDiagnostics.forecast.drivingMilesPerDay, unitSystem)}{" "}
+                      {distUnit}/D
+                    </span>
+                    <span className={styles.kpiSub}>
+                      Fill every ~{mlDiagnostics.forecast.recentCadenceDays}d
+                    </span>
+                  </div>
+                  <div className={`${sharedStyles.retroCard} ${styles.kpiCard}`}>
+                    <span className={styles.kpiLabel}>OIL CHANGE ETA</span>
+                    <span
+                      className={`${styles.kpiValue} ${
+                        mlDiagnostics.forecast.oilServiceEtaDays !== null &&
+                        mlDiagnostics.forecast.oilServiceEtaDays <= 0
+                          ? styles.kpiDanger
+                          : ""
+                      }`}
+                    >
+                      {mlDiagnostics.forecast.oilServiceEtaDays === null
+                        ? "—"
+                        : mlDiagnostics.forecast.oilServiceEtaDays <= 0
+                          ? "OVERDUE"
+                          : `${mlDiagnostics.forecast.oilServiceEtaDays}D`}
+                    </span>
+                    <span className={styles.kpiSub}>
+                      {mlDiagnostics.forecast.oilServiceRemainingMiles === null
+                        ? "Log oil change"
+                        : `${formatDistance(Math.abs(mlDiagnostics.forecast.oilServiceRemainingMiles), unitSystem)} ${distUnit} ${mlDiagnostics.forecast.oilServiceRemainingMiles <= 0 ? "over" : "left"}`}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className={styles.analyticsBottomRow}>
+                <div className={`${sharedStyles.retroCard} ${styles.chartCard}`}>
+                  <div className={styles.chartHeaderRow}>
+                    <h3 className={`${styles.chartTitle} ${styles.chartTitleFlush}`}>
+                      ML DIAGNOSTICS
+                    </h3>
+                    <span
+                      className={`${styles.trendPill} ${
+                        mlDiagnostics.drift.trendStatus === "declining"
+                          ? styles.trendDeclining
+                          : mlDiagnostics.drift.trendStatus === "improving"
+                            ? styles.trendImproving
+                            : styles.trendStable
+                      }`}
+                    >
+                      {mlDiagnostics.drift.trendStatus.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className={styles.mlStatGrid}>
+                    <div className={styles.mlStat}>
+                      <span className={styles.mlStatLabel}>CLEAN TANKS</span>
+                      <span className={styles.mlStatVal}>
+                        {mlDiagnostics.summary.cleanCount} / {mlDiagnostics.summary.totalFullFills}
+                      </span>
+                    </div>
+                    <div className={styles.mlStat}>
+                      <span className={styles.mlStatLabel}>FILTERED ARTIFACTS</span>
+                      <span className={styles.mlStatVal}>
+                        {mlDiagnostics.summary.artifactCount}
+                      </span>
+                    </div>
+                    <div className={styles.mlStat}>
+                      <span className={styles.mlStatLabel}>DRIFT / 10K MI</span>
+                      <span className={styles.mlStatVal}>
+                        {mlDiagnostics.drift.hasLongTermTrend
+                          ? `${mlDiagnostics.drift.slopePer10kMiles > 0 ? "+" : ""}${mlDiagnostics.drift.slopePer10kMiles} MPG`
+                          : "—"}
+                      </span>
+                    </div>
+                    <div className={styles.mlStat}>
+                      <span className={styles.mlStatLabel}>YOY DELTA</span>
+                      <span className={styles.mlStatVal}>
+                        {mlDiagnostics.drift.yoYDeltaPct !== null
+                          ? `${mlDiagnostics.drift.yoYDeltaPct > 0 ? "+" : ""}${mlDiagnostics.drift.yoYDeltaPct}%`
+                          : "Need 12m"}
+                      </span>
+                    </div>
+                  </div>
+                  {flaggedMlEntries.length > 0 ? (
+                    <ul className={styles.mlEventList}>
+                      {flaggedMlEntries.map((ev) => (
+                        <li key={ev.id} className={styles.mlEventRow}>
+                          <div className={styles.mlEventMeta}>
+                            <span className={styles.mlEventDate}>{ev.day}</span>
+                            <span className={styles.mlEventReason}>{ev.reason}</span>
+                          </div>
+                          <span className={styles.mlEventTag}>
+                            {ev.status === "degradation"
+                              ? "DROP"
+                              : ev.status === "watch"
+                                ? "WATCH"
+                                : ev.status === "high_efficiency"
+                                  ? "PEAK"
+                                  : "CHECK"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className={styles.mlEmptyText}>
+                      No anomalies or pump shutoff artifacts detected.
+                    </p>
+                  )}
+                </div>
+
+                <div className={`${sharedStyles.retroCard} ${styles.chartCard}`}>
+                  <h3 className={styles.chartTitle}>STATION EFFICIENCY</h3>
+                  {mlDiagnostics.stations.length > 0 ? (
+                    <div className={styles.compareWrap}>
+                      <table className={styles.compareTable}>
+                        <thead>
+                          <tr>
+                            <th>STATION</th>
+                            <th className={styles.right}>FILLS</th>
+                            <th className={styles.right}>AVG ({effUnit.toUpperCase()})</th>
+                            <th className={styles.right}>PRICE/{volUnit.toUpperCase()}</th>
+                            <th className={styles.right}>COST/{distUnit.toUpperCase()}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {mlDiagnostics.stations.slice(0, 6).map((st) => (
+                            <tr key={st.name}>
+                              <td className={styles.vehicleCell}>{st.name}</td>
+                              <td className={styles.right}>{st.count}</td>
+                              <td className={styles.right}>
+                                {formatEfficiency(st.avgMpg, unitSystem, { decimals: 1 })}
+                              </td>
+                              <td className={styles.right}>
+                                {st.avgPrice > 0
+                                  ? `$${convertPricePerVolume(st.avgPrice, unitSystem).toFixed(2)}`
+                                  : "—"}
+                              </td>
+                              <td className={styles.right}>
+                                {st.costPerMile > 0
+                                  ? formatCurrency(convertCostPerDistance(st.costPerMile, unitSystem))
+                                  : "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className={styles.chartEmpty}>
+                      <p>No clean station records yet</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -1,10 +1,11 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useContext, useMemo, useState } from "react";
 import { MapPin, Zap } from "lucide-react";
 import { format } from "date-fns";
 import { formatCurrency, calculateMPG, parseLocalDate } from "@/util/fuel-utils";
 import { formatDistance, formatEfficiency, formatVolume } from "@/util/units";
 import { useModal, useNavigation, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
+import { AnalyticsContext } from "@/contexts/useAnalytics";
 import { SwipeActionRow } from "@/ui/swipeActionRow";
 import { TableToolbar, ViewAllFooter, RowActions, EmptyState } from "@/ui/tableControls";
 import { useDeleteCollapse } from "@/hooks/use-delete-collapse";
@@ -16,6 +17,13 @@ const TANK_FILTER_OPTIONS = [
   { value: "partial", label: "PARTIAL" },
 ];
 
+const ML_BADGE_META = {
+  degradation: { label: "DROP", classKey: "mlBadgeAlert" },
+  watch: { label: "WATCH", classKey: "mlBadgeWarn" },
+  artifact: { label: "CHECK", classKey: "mlBadgeArtifact" },
+  high_efficiency: { label: "PEAK", classKey: "mlBadgePeak" },
+};
+
 /**
  * Render a table of pre-sorted fuel log entries with edit and delete actions.
  * Compact mode shows the 5 most recent entries for the Dashboard overview.
@@ -25,6 +33,8 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
   const { setCurrentView } = useNavigation();
   const { unitSystem } = useTheme();
   const { handleDeleteFuelLog } = useFleet();
+  const analytics = useContext(AnalyticsContext);
+  const mlEntryById = analytics?.mlDiagnostics?.entryById;
   const { isCollapsing, triggerCollapse } = useDeleteCollapse(240);
   const [pageSize, setPageSize] = useState("10");
   const [searchQuery, setSearchQuery] = useState("");
@@ -52,8 +62,9 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
       entry,
       mpg: calculateMPG(entry, entries),
       localDate: parseLocalDate(entry.day),
+      ml: entry.id && mlEntryById ? mlEntryById.get(entry.id) || null : null,
     }));
-  }, [filteredEntries, entries, compact, pageSize]);
+  }, [filteredEntries, entries, compact, pageSize, mlEntryById]);
 
   if (entries.length === 0) {
     return (
@@ -94,7 +105,9 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
       ) : (
         <>
           <div className={styles.mobileList}>
-            {displayedRows.map(({ entry, mpg, localDate }) => (
+            {displayedRows.map(({ entry, mpg, localDate, ml }) => {
+              const badge = ml ? ML_BADGE_META[ml.status] : null;
+              return (
               <SwipeActionRow
                 key={entry.id}
                 editLabel={`Edit fuel log ${entry.day}`}
@@ -127,6 +140,11 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
                       <span className={styles.partialLabel}>{entry.isFull ? "FULL" : "PART"}</span>
                     )}
                   </div>
+                  {badge && (
+                    <span className={`${styles.mlBadge} ${styles[badge.classKey]}`} title={ml.reason}>
+                      {badge.label}
+                    </span>
+                  )}
                   <span className={styles.mobileStats}>
                     {formatDistance(entry.odometer, unitSystem)}{" "}
                     {unitSystem === "metric" ? "km" : "mi"} ·{" "}
@@ -134,7 +152,8 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
                   </span>
                 </div>
               </SwipeActionRow>
-            ))}
+              );
+            })}
           </div>
           <table className={styles.table}>
             <thead>
@@ -148,7 +167,9 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
               </tr>
             </thead>
             <tbody>
-              {displayedRows.map(({ entry, mpg, localDate }) => (
+              {displayedRows.map(({ entry, mpg, localDate, ml }) => {
+                const badge = ml ? ML_BADGE_META[ml.status] : null;
+                return (
                 <tr
                   key={entry.id}
                   className={`${styles.row} ${isCollapsing(entry.id) ? styles.rowCollapsing : ""}`}
@@ -180,13 +201,23 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
                     {formatCurrency(entry.totalPrice)}
                   </td>
                   <td className={`${styles.td} ${styles.tdRight}`} data-label="EFF">
-                    {mpg > 0 ? (
-                      <span className={styles.effBadge}>{formatEfficiency(mpg, unitSystem)}</span>
-                    ) : (
-                      <span className={styles.partialLabel}>
-                        {entry.isFull ? "FULL TANK" : "PARTIAL"}
-                      </span>
-                    )}
+                    <div className={styles.effCell}>
+                      {mpg > 0 ? (
+                        <span className={styles.effBadge}>{formatEfficiency(mpg, unitSystem)}</span>
+                      ) : (
+                        <span className={styles.partialLabel}>
+                          {entry.isFull ? "FULL TANK" : "PARTIAL"}
+                        </span>
+                      )}
+                      {badge && (
+                        <span
+                          className={`${styles.mlBadge} ${styles[badge.classKey]}`}
+                          title={ml.reason}
+                        >
+                          {badge.label}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className={`${styles.td} ${styles.tdRight}`} data-label="ACTIONS">
                     <RowActions
@@ -202,7 +233,8 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
                     />
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </>
