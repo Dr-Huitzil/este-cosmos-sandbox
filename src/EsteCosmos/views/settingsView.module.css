@@ -66,39 +66,55 @@
 
 .backupActions {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
   width: 100%;
-}
-
-@media (min-width: 480px) {
-  .backupActions {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 .backupBtn {
   height: 3rem;
   width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+@media (min-width: 480px) {
+  .backupBtn {
+    padding: 0.5rem 1.25rem;
+    font-size: var(--text-base);
+  }
 }
 
 .csvExportRow {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+  width: 100%;
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 3px solid hsl(var(--foreground) / 0.25);
+}
+
+.csvExportRow > .backupBtn {
+  grid-column: 1 / -1;
 }
 
 @media (min-width: 560px) {
   .csvExportRow {
     grid-template-columns: 1fr 1fr 1fr;
   }
+
+  .csvExportRow > .backupBtn {
+    grid-column: auto;
+  }
 }
 
 .csvSelect {
   height: 3rem;
+  width: 100%;
+  min-width: 0;
   padding: 0 0.75rem;
   background-color: hsl(var(--card));
   color: hsl(var(--foreground));
@@ -199,6 +215,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
 }
 
 .themeLabel {
@@ -219,6 +238,7 @@
 .toggleLabel {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -471,14 +491,12 @@
 
 @media (max-width: 640px) {
   .pilotRow,
-  .filterRow,
-  .themeRow {
+  .filterRow {
     flex-direction: column;
     text-align: center;
   }
 
-  .pilotRow,
-  .themeRow {
+  .pilotRow {
     gap: 1rem;
   }
 
