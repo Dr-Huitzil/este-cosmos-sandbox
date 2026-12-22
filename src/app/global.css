@@ -96,32 +96,32 @@
 }
 
 .dark {
-  /* ── Dark Mode — overrides every token for a deep navy palette ── */
-  --background: 250 20% 10%;
-  --foreground: 180 20% 95%;
-  --card: 250 20% 12%;
-  --card-foreground: 180 20% 95%;
-  --popover: 250 20% 12%;
-  --popover-foreground: 180 20% 95%;
+  /* ── Dark Mode — true OLED #000 black canvas with lifted neutral surfaces ── */
+  --background: 0 0% 0%;
+  --foreground: 0 0% 96%;
+  --card: 0 0% 6%;
+  --card-foreground: 0 0% 96%;
+  --popover: 0 0% 6%;
+  --popover-foreground: 0 0% 96%;
   --primary: 289 100% 54.1%;
-  --primary-foreground: 250 20% 10%;
+  --primary-foreground: 0 0% 0%;
   --primary-text: 289 100% 74%;
   --secondary: 199 100% 54.1%;
-  --secondary-foreground: 250 20% 10%;
+  --secondary-foreground: 0 0% 0%;
   --secondary-text: 199 100% 62%;
   --third: 19 100% 54.1%;
-  --third-foreground: 250 20% 10%;
+  --third-foreground: 0 0% 0%;
   --third-text: 19 100% 66%;
   --warning: 45 100% 58%;
-  --warning-foreground: 250 20% 10%;
+  --warning-foreground: 0 0% 0%;
   --success: 158 64% 52%;
-  --success-foreground: 250 20% 10%;
-  --muted: 250 20% 20%;
-  --muted-foreground: 180 12% 74%;
+  --success-foreground: 0 0% 0%;
+  --muted: 0 0% 12%;
+  --muted-foreground: 0 0% 72%;
   --accent: 187 75% 65%;
-  --accent-foreground: 250 20% 10%;
+  --accent-foreground: 0 0% 0%;
   --destructive: 0 63% 38%;
-  --destructive-foreground: 180 20% 95%;
+  --destructive-foreground: 0 0% 96%;
   --border: 187 75% 65%;
   --input: 187 75% 65%;
   --ring: 187 85% 68%;
@@ -237,7 +237,7 @@ body {
   --ring: 4 86% 48%;
 }
 .dark[data-palette="flare"] {
-  --primary-foreground: 250 20% 10%;
+  --primary-foreground: 0 0% 0%;
   --primary-text: 4 95% 70%;
   --secondary-text: 28 100% 64%;
   --third-text: 166 82% 58%;

@@ -190,8 +190,7 @@
   justify-content: space-between;
   padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) 0.5rem max(1rem, env(safe-area-inset-left, 0px));
   border-bottom: var(--border-xl);
-  background-color: hsl(var(--background) / 0.92);
-  backdrop-filter: blur(12px);
+  background-color: hsl(var(--card));
   flex-shrink: 0;
   transition: min-height 0.22s var(--ease-mech), border-bottom-width 0.22s var(--ease-mech), box-shadow 0.22s var(--ease-mech), padding 0.22s var(--ease-mech);
 }
@@ -362,7 +361,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background-color: hsl(var(--background));
+  background-color: hsl(var(--card));
   border-top: var(--border-xl);
   z-index: 40;
   padding: 0.5rem max(0.75rem, env(safe-area-inset-right, 0px)) max(0.75rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));

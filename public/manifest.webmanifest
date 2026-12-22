@@ -1,11 +1,11 @@
 {
   "name": "Este Cosmos",
   "short_name": "Este Cosmos",
-  "description": "Offline-first vehicle fuel telemetry diagnostics, maintenance reminders, and Berry Reclaim expense tracking.",
+  "description": "Offline-first vehicle fuel telemetry diagnostics, maintenance reminders, and reimbursement expense tracking.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#15131f",
+  "background_color": "#000000",
   "theme_color": "#c215ff",
   "icons": [
     {
