@@ -33,7 +33,14 @@ function TireReadings({ entry, className, lowPsi, unitSystem }) {
 /**
  * Health bar indicator for a maintenance interval
  */
-export const HealthIndicator = memo(function HealthIndicator({ label, value, icon, subtitle }) {
+export const HealthIndicator = memo(function HealthIndicator({
+  label,
+  value,
+  displayValue,
+  icon,
+  subtitle,
+}) {
+  const clamped = Math.max(0, Math.min(100, Number(value) || 0));
   return (
     <div className={styles.healthItem}>
       <div className={styles.healthHeader}>
@@ -42,11 +49,11 @@ export const HealthIndicator = memo(function HealthIndicator({ label, value, ico
           {label}
         </span>
         <span className={styles.healthPercent}>
-          <NumberOdometer value={`${value}%`} staggerMs={25} />
+          <NumberOdometer value={displayValue ?? `${clamped}%`} staggerMs={25} />
         </span>
       </div>
       <div className={styles.healthBarTrack}>
-        <div className={styles.healthBarFill} style={{ width: `${value}%` }} />
+        <div className={styles.healthBarFill} style={{ width: `${clamped}%` }} />
       </div>
       {subtitle && <span className={styles.healthSub}>{subtitle}</span>}
     </div>

@@ -17,8 +17,8 @@ import {
   TireHistory,
 } from "@/EsteCosmos/components/diagnosticsPanel";
 import { HoldToConfirmButton } from "@/ui/holdToConfirmButton";
-import { parseLocalDate } from "@/util/fuel-utils";
-import { distanceUnitLabel, formatDistance } from "@/util/units";
+import { formatCurrency, parseLocalDate } from "@/util/fuel-utils";
+import { distanceUnitLabel, formatDistance, formatVolume } from "@/util/units";
 import { useNavigation, useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useAnalytics } from "@/contexts/useAnalytics";
@@ -114,7 +114,39 @@ export const DashboardView = memo(function DashboardView() {
     tireRemainingMiles,
     currentOdometer,
     lowTirePsi,
+    mlDiagnostics,
   } = useAnalytics();
+
+  const fuelForecast = mlDiagnostics?.forecast || null;
+  const fuelTankPct = fuelForecast
+    ? Math.max(
+        0,
+        Math.min(
+          100,
+          Math.round(
+            (fuelForecast.nextFillInDays / Math.max(fuelForecast.recentCadenceDays, 1)) * 100,
+          ),
+        ),
+      )
+    : 0;
+  const fuelForecastDisplay = fuelForecast
+    ? fuelForecast.nextFillInDays <= 0
+      ? "DUE"
+      : `${fuelForecast.nextFillInDays}D`
+    : "";
+  const fuelForecastSubtitle = fuelForecast
+    ? [
+        fuelForecast.nextFillDate,
+        fuelForecast.expectedGallons > 0
+          ? `~${formatVolume(fuelForecast.expectedGallons, unitSystem)}`
+          : null,
+        fuelForecast.expectedFillCost > 0
+          ? formatCurrency(fuelForecast.expectedFillCost)
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
 
   const latestTire = sortedTireEntries.length > 0 ? sortedTireEntries[0] : null;
   const activeTabIndex = Math.max(
@@ -282,6 +314,14 @@ export const DashboardView = memo(function DashboardView() {
                     unitSystem,
                   )}
                 />
+                {fuelForecast && (
+                  <HealthIndicator
+                    label="NEXT FILL-UP (EST.)"
+                    value={fuelTankPct}
+                    displayValue={fuelForecastDisplay}
+                    subtitle={fuelForecastSubtitle}
+                  />
+                )}
                 <div className={diagStyles.hullSection}>
                   <h4 className={diagStyles.hullTitle}>
                     TIRE PRESSURE TELEMETRY
