@@ -32,9 +32,22 @@ import { useUser } from "@/firebase";
 import { useDismiss } from "@/hooks/useDismiss";
 import styles from "./esteCosmos.module.css";
 
-const LogsView = lazy(() => import("@/EsteCosmos/views/logsView"));
-const AnalyticsView = lazy(() => import("@/EsteCosmos/views/analyticsView"));
-const SettingsView = lazy(() => import("@/EsteCosmos/views/settingsView"));
+const VIEW_LOADERS = {
+  logs: () => import("@/EsteCosmos/views/logsView"),
+  analytics: () => import("@/EsteCosmos/views/analyticsView"),
+  settings: () => import("@/EsteCosmos/views/settingsView"),
+};
+
+const LogsView = lazy(VIEW_LOADERS.logs);
+const AnalyticsView = lazy(VIEW_LOADERS.analytics);
+const SettingsView = lazy(VIEW_LOADERS.settings);
+
+const prefetchedViews = new Set();
+function prefetchView(viewId) {
+  if (prefetchedViews.has(viewId) || !VIEW_LOADERS[viewId]) return;
+  prefetchedViews.add(viewId);
+  VIEW_LOADERS[viewId]().catch(() => prefetchedViews.delete(viewId));
+}
 
 const MODAL_COMPONENTS = {
   vehicle: lazy(() => import("@/EsteCosmos/modals/vehicleModal")),
@@ -256,6 +269,7 @@ export default function FuelTrackerWindow() {
               label={item.desktopLabel}
               active={currentView === item.id}
               onClick={() => setCurrentView(item.id)}
+              onPrefetch={() => prefetchView(item.id)}
             />
           ))}
         </nav>

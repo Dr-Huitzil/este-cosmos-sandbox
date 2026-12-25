@@ -28,6 +28,11 @@ export default defineConfig({
               test: /node_modules[\\/](firebase|@firebase)[\\/]/,
               priority: 20,
             },
+            {
+              name: 'vendor-recharts',
+              test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/,
+              priority: 15,
+            },
           ],
         },
       },

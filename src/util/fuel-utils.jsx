@@ -43,6 +43,49 @@ export function calculateMPG(currentEntry, allEntries) {
 }
 
 /**
+ * Precomputes MPG for every entry in O(n log n) time using a single ascending odometer pass.
+ * Returns a Map keyed by `entry.id ?? entry` matching `calculateMPG(entry, entries)`.
+ *
+ * @param {Array<{ id?: string, odometer: number, fuelQuantity: number, isFull: boolean, day: string }>} entries
+ * @returns {Map<string|object, number>}
+ */
+export function buildMpgMap(entries) {
+  const map = new Map();
+  if (!Array.isArray(entries) || entries.length === 0) return map;
+
+  const sorted = [...entries].sort((a, b) => {
+    const odoDiff = (a.odometer || 0) - (b.odometer || 0);
+    if (odoDiff !== 0) return odoDiff;
+    return parseLocalDate(a.day).getTime() - parseLocalDate(b.day).getTime();
+  });
+
+  let lastFullEntry = null;
+  let pendingPartialFuel = 0;
+
+  for (const entry of sorted) {
+    const key = entry.id ?? entry;
+    if (!entry.isFull) {
+      pendingPartialFuel += entry.fuelQuantity || 0;
+      map.set(key, 0);
+      continue;
+    }
+
+    const totalFuel = (entry.fuelQuantity || 0) + pendingPartialFuel;
+    const distance = lastFullEntry ? (entry.odometer || 0) - (lastFullEntry.odometer || 0) : 0;
+    const mpg =
+      lastFullEntry && distance > 0 && totalFuel > 0
+        ? Number((distance / totalFuel).toFixed(2))
+        : 0;
+
+    map.set(key, mpg);
+    lastFullEntry = entry;
+    pendingPartialFuel = 0;
+  }
+
+  return map;
+}
+
+/**
  * Calculates overall full-to-full average MPG across a set of fuel entries.
  * Returns "0" when fewer than two full fill-ups exist or fuel total is 0.
  *

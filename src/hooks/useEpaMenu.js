@@ -4,6 +4,7 @@ import { trackEvent } from "@/util/analytics";
 
 const EPA_BASE_URL = "https://www.fueleconomy.gov/ws/rest/vehicle/menu";
 const NHTSA_BASE_URL = "https://vpic.nhtsa.dot.gov/api/vehicles";
+const memoryMenuCache = new Map();
 
 function buildLocalYears() {
   const maxYear = new Date().getFullYear() + 1;
@@ -91,8 +92,19 @@ export function useEpaMenu(endpoint, { enabled, cacheKey = null, cacheTtlMs = nu
     const load = async () => {
       setState({ endpoint, items: [], loading: true, source: null });
       if (cacheKey) {
+        const memEntry = memoryMenuCache.get(cacheKey);
+        if (
+          memEntry &&
+          Array.isArray(memEntry.items) &&
+          memEntry.items.length > 0 &&
+          (!cacheTtlMs || Date.now() - memEntry.ts < cacheTtlMs)
+        ) {
+          setState({ endpoint, items: memEntry.items, loading: false, source: "cache" });
+          return;
+        }
         const cached = readVersionedStorage(cacheKey, null, { maxAgeMs: cacheTtlMs });
         if (Array.isArray(cached) && cached.length > 0) {
+          memoryMenuCache.set(cacheKey, { ts: Date.now(), items: cached });
           setState({ endpoint, items: cached, loading: false, source: "cache" });
           return;
         }
@@ -107,7 +119,10 @@ export function useEpaMenu(endpoint, { enabled, cacheKey = null, cacheTtlMs = nu
         );
         const items = parseEpaItems(data);
         if (items.length > 0) {
-          if (cacheKey) writeVersionedStorage(cacheKey, items);
+          if (cacheKey) {
+            memoryMenuCache.set(cacheKey, { ts: Date.now(), items });
+            writeVersionedStorage(cacheKey, items);
+          }
           if (!controller.signal.aborted) {
             setState({ endpoint, items, loading: false, source: "epa" });
           }
@@ -123,7 +138,10 @@ export function useEpaMenu(endpoint, { enabled, cacheKey = null, cacheTtlMs = nu
         const fallbackItems = await fetchNhtsaFallback(endpoint, controller.signal);
         if (fallbackItems.length > 0) {
           const source = endpoint === "year" ? "local" : "nhtsa";
-          if (cacheKey) writeVersionedStorage(cacheKey, fallbackItems);
+          if (cacheKey) {
+            memoryMenuCache.set(cacheKey, { ts: Date.now(), items: fallbackItems });
+            writeVersionedStorage(cacheKey, fallbackItems);
+          }
           if (!controller.signal.aborted) {
             setState({ endpoint, items: fallbackItems, loading: false, source });
             trackEvent("vehicle_lookup_fallback", { endpoint_type: endpoint.split("?")[0], source });

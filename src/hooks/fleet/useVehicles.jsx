@@ -32,13 +32,12 @@ const UNDO_TOAST_DURATION_MS = 5000;
 const CASCADE_DELETE_DELAY_MS = 5500;
 
 async function deleteSubcollectionsForVehicle(firestore, userId, vehicleId) {
-  const refs = [];
-  for (const sub of SUBCOLLECTIONS) {
-    const snap = await getDocs(
-      collection(firestore, "userProfiles", userId, "vehicles", vehicleId, sub),
-    );
-    snap.docs.forEach((d) => refs.push(d.ref));
-  }
+  const snaps = await Promise.all(
+    SUBCOLLECTIONS.map((sub) =>
+      getDocs(collection(firestore, "userProfiles", userId, "vehicles", vehicleId, sub)),
+    ),
+  );
+  const refs = snaps.flatMap((snap) => snap.docs.map((d) => d.ref));
   for (let i = 0; i < refs.length; i += MAX_BATCH_WRITES) {
     const batch = writeBatch(firestore);
     for (const ref of refs.slice(i, i + MAX_BATCH_WRITES)) {

@@ -1,7 +1,7 @@
 import { memo, useContext, useMemo, useState } from "react";
 import { MapPin, Zap } from "lucide-react";
 import { format } from "date-fns";
-import { formatCurrency, calculateMPG, parseLocalDate } from "@/util/fuel-utils";
+import { formatCurrency, buildMpgMap, parseLocalDate } from "@/util/fuel-utils";
 import { formatDistance, formatEfficiency, formatVolume } from "@/util/units";
 import { useModal, useNavigation, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
@@ -52,6 +52,8 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
     });
   }, [entries, compact, searchQuery, tankFilter]);
 
+  const mpgByEntry = useMemo(() => buildMpgMap(entries), [entries]);
+
   const displayedRows = useMemo(() => {
     const slice = compact
       ? filteredEntries.slice(0, 5)
@@ -60,11 +62,11 @@ export const FuelLogTable = memo(function FuelLogTable({ entries = [], compact =
         : filteredEntries.slice(0, parseInt(pageSize, 10));
     return slice.map((entry) => ({
       entry,
-      mpg: calculateMPG(entry, entries),
+      mpg: mpgByEntry.get(entry.id ?? entry) ?? 0,
       localDate: parseLocalDate(entry.day),
       ml: entry.id && mlEntryById ? mlEntryById.get(entry.id) || null : null,
     }));
-  }, [filteredEntries, entries, compact, pageSize, mlEntryById]);
+  }, [filteredEntries, mpgByEntry, compact, pageSize, mlEntryById]);
 
   if (entries.length === 0) {
     return (

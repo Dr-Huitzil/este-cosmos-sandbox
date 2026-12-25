@@ -1,0 +1,29 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "fuelEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isFull", "order": "ASCENDING" },
+        { "fieldPath": "odometer", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "fuelEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "day", "order": "DESCENDING" },
+        { "fieldPath": "odometer", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "serviceEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "serviceType", "order": "ASCENDING" },
+        { "fieldPath": "date", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

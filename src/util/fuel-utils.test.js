@@ -3,6 +3,7 @@ import {
   isSafePhotoURL,
   parseLocalDate,
   calculateMPG,
+  buildMpgMap,
   calculateAverageMPG,
   calculateHealth,
   sortFuelEntries,
@@ -122,5 +123,20 @@ describe('sortFuelEntries', () => {
       { id: 'c', day: '2024-01-02', odometer: 250 },
     ];
     expect(sortFuelEntries(entries).map((e) => e.id)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('buildMpgMap', () => {
+  it('matches calculateMPG for full, partial, and out-of-order entries', () => {
+    const entries = [
+      { id: 'c', odometer: 1500, fuelQuantity: 8, isFull: true, day: '2026-01-15' },
+      { id: 'a', odometer: 1000, fuelQuantity: 10, isFull: true, day: '2026-01-01' },
+      { id: 'b', odometer: 1200, fuelQuantity: 5, isFull: false, day: '2026-01-08' },
+      { id: 'd', odometer: 1800, fuelQuantity: 10, isFull: true, day: '2026-01-22' },
+    ];
+    const map = buildMpgMap(entries);
+    for (const entry of entries) {
+      expect(map.get(entry.id)).toBe(calculateMPG(entry, entries));
+    }
   });
 });

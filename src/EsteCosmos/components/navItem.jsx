@@ -5,10 +5,12 @@ import styles from "./navItem.module.css";
  * Sidebar desktop navigation item
  * @param {{ icon: React.ReactNode, label: string, active: boolean, onClick: function}} props
  */
-export const NavItem = memo(function NavItem({ icon, label, active, onClick }) {
+export const NavItem = memo(function NavItem({ icon, label, active, onClick, onPrefetch }) {
   return (
     <button
       onClick={onClick}
+      onMouseEnter={onPrefetch}
+      onFocus={onPrefetch}
       className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}
     >
       <span className={styles.navIcon}>{icon}</span>

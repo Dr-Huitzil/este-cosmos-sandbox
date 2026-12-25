@@ -61,6 +61,17 @@ const PIE_COLORS = [
   "hsl(var(--foreground))",
 ];
 
+const FLEET_CACHE_TTL_MS = 2 * 60 * 1000;
+const fleetSnapshotCache = new Map();
+
+function getFleetCacheKey(userId, vehicles) {
+  const fingerprint = vehicles
+    .map((v) => `${v.id}:${v.latestOdometer ?? ""}:${v.averageMpg ?? ""}`)
+    .sort()
+    .join("|");
+  return `${userId}:${fingerprint}`;
+}
+
 function filterEntriesByRange(entries, dateKey, range) {
   if (range === "all") return entries;
   const days = parseInt(range, 10);
@@ -78,7 +89,13 @@ function filterEntriesByRange(entries, dateKey, range) {
 export const AnalyticsView = memo(function AnalyticsView() {
   const { openModal } = useModal();
   const { unitSystem } = useTheme();
-  const { selectedVehicle, vehicles } = useFleet();
+  const {
+    selectedVehicle,
+    vehicles,
+    fuelEntries,
+    serviceEntries,
+    reclaimEntries,
+  } = useFleet();
   const { user } = useUser();
   const firestore = useFirestore();
   const {
@@ -100,12 +117,28 @@ export const AnalyticsView = memo(function AnalyticsView() {
 
   useEffect(() => {
     if (scope !== "fleet" || !userId || !firestore || vehicles.length === 0) return undefined;
+    const cacheKey = getFleetCacheKey(userId, vehicles);
+    const cached = fleetSnapshotCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < FLEET_CACHE_TTL_MS) {
+      setFleetSnapshot(cached.data);
+      setLoadingFleet(false);
+      return undefined;
+    }
+
     let cancelled = false;
     const loadFleet = async () => {
       setLoadingFleet(true);
       try {
         const results = await Promise.all(
           vehicles.map(async (v) => {
+            if (selectedVehicle && v.id === selectedVehicle.id) {
+              return {
+                vehicle: v,
+                fuel: fuelEntries,
+                service: serviceEntries,
+                reclaim: reclaimEntries,
+              };
+            }
             const [fuelSnap, serviceSnap, reclaimSnap] = await Promise.all([
               getDocs(collection(firestore, "userProfiles", userId, "vehicles", v.id, "fuelEntries")),
               getDocs(collection(firestore, "userProfiles", userId, "vehicles", v.id, "serviceEntries")),
@@ -119,6 +152,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
             };
           }),
         );
+        fleetSnapshotCache.set(cacheKey, { ts: Date.now(), data: results });
         if (!cancelled) setFleetSnapshot(results);
       } catch (err) {
         console.error("[Fleet Comparison]", err);
@@ -131,7 +165,7 @@ export const AnalyticsView = memo(function AnalyticsView() {
     return () => {
       cancelled = true;
     };
-  }, [scope, userId, firestore, vehicles]);
+  }, [scope, userId, firestore, vehicles, selectedVehicle, fuelEntries, serviceEntries, reclaimEntries]);
 
   const effUnit = efficiencyUnitLabel(unitSystem);
   const distUnit = distanceUnitLabel(unitSystem);
@@ -420,7 +454,8 @@ export const AnalyticsView = memo(function AnalyticsView() {
                         name={`EFFICIENCY (${effUnit.toUpperCase()})`}
                         stroke="hsl(var(--primary))"
                         strokeWidth={4}
-                        dot={LINE_DOT}
+                        dot={chartEfficiencyData.length <= 40 ? LINE_DOT : false}
+                        isAnimationActive={chartEfficiencyData.length <= 60}
                       />
                     </ReChartsLineChart>
                   </ResponsiveContainer>
@@ -457,7 +492,8 @@ export const AnalyticsView = memo(function AnalyticsView() {
                         name={`PRICE ($/${volUnit.toUpperCase()})`}
                         stroke="hsl(var(--secondary))"
                         strokeWidth={4}
-                        dot={LINE_DOT}
+                        dot={chartPriceData.length <= 40 ? LINE_DOT : false}
+                        isAnimationActive={chartPriceData.length <= 60}
                       />
                     </ReChartsLineChart>
                   </ResponsiveContainer>

@@ -55,17 +55,20 @@ export function useFleetBackup({ user, firestore, vehicles, toast }) {
     if (!user || !firestore) return;
     setIsTransferring(true);
     try {
-      const exportedVehicles = [];
-      for (const v of vehicles) {
-        const subData = {};
-        for (const sub of SUBCOLLECTIONS) {
-          const snap = await getDocs(
-            collection(firestore, "userProfiles", user.uid, "vehicles", v.id, sub),
+      const exportedVehicles = await Promise.all(
+        vehicles.map(async (v) => {
+          const snaps = await Promise.all(
+            SUBCOLLECTIONS.map((sub) =>
+              getDocs(collection(firestore, "userProfiles", user.uid, "vehicles", v.id, sub)),
+            ),
           );
-          subData[sub] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        }
-        exportedVehicles.push({ ...v, ...subData });
-      }
+          const subData = {};
+          SUBCOLLECTIONS.forEach((sub, idx) => {
+            subData[sub] = snaps[idx].docs.map((d) => ({ id: d.id, ...d.data() }));
+          });
+          return { ...v, ...subData };
+        }),
+      );
 
       const payload = {
         schemaVersion: STORAGE_SCHEMA_VERSION,

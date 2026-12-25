@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useRef, useCallback } from "react";
 import { doc, writeBatch } from "firebase/firestore";
-import { calculateAverageMPG, calculateMPG, sortFuelEntries } from "@/util/fuel-utils";
+import { buildMpgMap, calculateAverageMPG, calculateMPG, sortFuelEntries } from "@/util/fuel-utils";
 import { scoreSingleFillUp } from "@/util/telemetry-ml";
 import { distanceToCanonicalMiles, volumeToCanonicalGallons } from "@/util/units";
 import { updateDocumentNonBlocking } from "@/firebase";
@@ -166,9 +166,10 @@ export function useFuel({ user, firestore, toast, selectedVehicleId, unitSystem 
     toast({ title: "CALIBRATION STARTED", description: "Recalculating telemetry vectors..." });
     try {
       const allEntries = [...fuelEntries].sort((a, b) => (a.odometer || 0) - (b.odometer || 0));
+      const mpgMap = buildMpgMap(allEntries);
       const updates = [];
       for (const entry of allEntries) {
-        const newMPG = calculateMPG(entry, allEntries);
+        const newMPG = mpgMap.get(entry.id ?? entry) ?? 0;
         if (entry.mileage !== newMPG) {
           updates.push({ id: entry.id, mileage: newMPG });
         }
