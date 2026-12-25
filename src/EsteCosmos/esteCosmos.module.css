@@ -225,21 +225,6 @@
   gap: 0.625rem;
 }
 
-.mobileBrandBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.2rem;
-  background-color: hsl(var(--muted));
-  border: var(--border-sm);
-  box-shadow: var(--shadow-xs);
-  flex-shrink: 0;
-}
-
-:global(.dark) .mobileBrandBadge img {
-  filter: drop-shadow(0 0 4px hsl(289 100% 62% / 0.55));
-}
-
 .mobileBrandTitle {
   font-size: var(--text-2xl);
   color: hsl(var(--foreground));

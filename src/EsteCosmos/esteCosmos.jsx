@@ -298,9 +298,6 @@ export default function FuelTrackerWindow() {
       <main className={styles.mainContent}>
         <header className={`${styles.topBar} ${isScrolled ? styles.topBarScrolled : ""}`}>
           <div className={styles.topBarMobileBrand}>
-            <span className={styles.mobileBrandBadge}>
-              <EsteLogo size={24} decorative />
-            </span>
             <h1 className={styles.mobileBrandTitle}>ESTE COSMOS</h1>
           </div>
           <div className={styles.topBarActions}>
