@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import { EsteLogo } from "@/EsteCosmos/components/esteLogo";
 import { FormError } from "@/ui/formError";
 import { FloatingField } from "@/ui/floatingField";
 import {
@@ -248,6 +249,9 @@ export function AuthScreen({ onOpenLegal, onSignupSuccess }) {
     <div className={styles.screen}>
       <div className={styles.card}>
         <div className={styles.cardHeader}>
+          <div className={styles.brandBadge}>
+            <EsteLogo size={56} decorative />
+          </div>
           <h1 className={styles.title}>ESTE</h1>
           <h2 className={styles.titleAccent}>COSMOS</h2>
           <p className={styles.subtitle}>FUEL TELEMETRY &amp; FLEET LOGISTICS</p>

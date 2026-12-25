@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
-  Rocket,
   History,
   LineChart,
   Settings,
@@ -10,6 +9,7 @@ import {
   Sun,
   Loader2,
 } from "lucide-react";
+import { EsteLogo } from "@/EsteCosmos/components/esteLogo";
 import { AuthScreen } from "@/EsteCosmos/views/authScreen";
 import { DashboardView } from "@/EsteCosmos/views/dashboardView";
 import {
@@ -240,7 +240,7 @@ export default function FuelTrackerWindow() {
       <aside className={styles.sidebar}>
         <div className={styles.sidebarBrand}>
           <div className={styles.brandIcon}>
-            <Rocket size={32} className={styles.brandRocketIcon} />
+            <EsteLogo size={42} className={styles.brandLogoImg} decorative />
           </div>
           <div className={styles.brandText}>
             <span className={styles.brandLine1}>ESTE</span>
@@ -284,6 +284,9 @@ export default function FuelTrackerWindow() {
       <main className={styles.mainContent}>
         <header className={`${styles.topBar} ${isScrolled ? styles.topBarScrolled : ""}`}>
           <div className={styles.topBarMobileBrand}>
+            <span className={styles.mobileBrandBadge}>
+              <EsteLogo size={24} decorative />
+            </span>
             <h1 className={styles.mobileBrandTitle}>ESTE COSMOS</h1>
           </div>
           <div className={styles.topBarActions}>

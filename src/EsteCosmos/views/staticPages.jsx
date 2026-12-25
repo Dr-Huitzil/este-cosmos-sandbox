@@ -1,5 +1,6 @@
 import { memo } from "react";
-import { ArrowLeft, Rocket, CheckCircle2, AlertTriangle, Mail } from "lucide-react";
+import { ArrowLeft, CheckCircle2, AlertTriangle, Mail } from "lucide-react";
+import { EsteLogo } from "@/EsteCosmos/components/esteLogo";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import styles from "./staticPages.module.css";
 
@@ -157,7 +158,7 @@ export const NotFoundPage = memo(function NotFoundPage({ onBack }) {
           your fleet.
         </p>
         <button type="button" className={styles.primaryBtn} onClick={onBack}>
-          <Rocket size={16} /> RETURN TO GARAGE
+          <EsteLogo size={18} decorative /> RETURN TO GARAGE
         </button>
       </article>
     </main>
@@ -181,7 +182,7 @@ export const ThankYouPage = memo(function ThankYouPage({ userEmail, onContinue }
           maintenance, tire pressure, and reimbursements.
         </p>
         <button type="button" className={styles.primaryBtn} onClick={onContinue}>
-          <Rocket size={16} /> OPEN GARAGE
+          <EsteLogo size={18} decorative /> OPEN GARAGE
         </button>
       </article>
     </main>

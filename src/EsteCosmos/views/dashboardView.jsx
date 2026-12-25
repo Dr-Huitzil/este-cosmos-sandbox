@@ -1,13 +1,14 @@
-import { memo } from "react";
+import { memo, useState, useCallback, useMemo, useEffect } from "react";
 import {
   AlertTriangle,
   PlusCircle,
-  Rocket,
   ChevronLeft,
   ChevronRight,
   Pencil,
   Trash2,
+  X,
 } from "lucide-react";
+import { EsteLogo } from "@/EsteCosmos/components/esteLogo";
 import { VehicleCard } from "@/EsteCosmos/components/vehicleCard";
 import { FuelLogTable } from "@/EsteCosmos/components/fuelLogTable";
 import { ServiceLogTable } from "@/EsteCosmos/components/serviceLogTable";
@@ -20,6 +21,7 @@ import { HoldToConfirmButton } from "@/ui/holdToConfirmButton";
 import { VEHICLE_SPEC_FIELDS } from "@/util/constants";
 import { formatCurrency, parseLocalDate } from "@/util/fuel-utils";
 import { distanceUnitLabel, formatDistance, formatVolume } from "@/util/units";
+import { readVersionedStorage, writeVersionedStorage } from "@/util/storage";
 import { useNavigation, useModal, useTheme } from "@/contexts/ui/contexts";
 import { useFleet } from "@/contexts/useFleet";
 import { useAnalytics } from "@/contexts/useAnalytics";
@@ -33,6 +35,21 @@ const DASHBOARD_TABS = [
   { id: "tires", label: "TIRES" },
 ];
 const EMPTY_ENTRIES = [];
+const DISMISSED_ALERTS_STORAGE_KEY = "este_dismissed_garage_alerts";
+const DISMISSED_ALERTS_TTL_MS = 24 * 60 * 60 * 1000;
+
+function getAlertSignature(alert) {
+  return `${alert.variant}:${alert.title}`;
+}
+
+function isAlertDismissed(record, alert, now) {
+  if (!record || typeof record !== "object") return false;
+  if (record.signature !== getAlertSignature(alert)) return false;
+  return (
+    typeof record.dismissedAt === "number" &&
+    now - record.dismissedAt < DISMISSED_ALERTS_TTL_MS
+  );
+}
 
 function formatRemainingSubtitle(remainingMiles, unitSystem) {
   if (remainingMiles === null || remainingMiles === undefined) return null;
@@ -118,6 +135,66 @@ export const DashboardView = memo(function DashboardView() {
     mlDiagnostics,
   } = useAnalytics();
 
+  const [dismissedAlerts, setDismissedAlerts] = useState(() =>
+    readVersionedStorage(
+      DISMISSED_ALERTS_STORAGE_KEY,
+      {},
+      { maxAgeMs: DISMISSED_ALERTS_TTL_MS },
+    ),
+  );
+  const [now, setNow] = useState(() => Date.now());
+
+  const vehicleKey = selectedVehicleId || "default";
+
+  useEffect(() => {
+    const vehicleDismissed = dismissedAlerts?.[vehicleKey];
+    if (!vehicleDismissed || typeof vehicleDismissed !== "object") return undefined;
+
+    let nextExpiryMs = Infinity;
+    for (const record of Object.values(vehicleDismissed)) {
+      if (record && typeof record.dismissedAt === "number") {
+        const remaining = record.dismissedAt + DISMISSED_ALERTS_TTL_MS - now;
+        if (remaining > 0 && remaining < nextExpiryMs) {
+          nextExpiryMs = remaining;
+        }
+      }
+    }
+    if (!Number.isFinite(nextExpiryMs)) return undefined;
+
+    const timer = setTimeout(() => setNow(Date.now()), nextExpiryMs);
+    return () => clearTimeout(timer);
+  }, [dismissedAlerts, vehicleKey, now]);
+
+  const dismissAlert = useCallback(
+    (alert) => {
+      const dismissedAt = Date.now();
+      setNow(dismissedAt);
+      setDismissedAlerts((prev) => {
+        const base = prev && typeof prev === "object" ? prev : {};
+        const next = {
+          ...base,
+          [vehicleKey]: {
+            ...(base[vehicleKey] || {}),
+            [alert.id]: {
+              signature: getAlertSignature(alert),
+              dismissedAt,
+            },
+          },
+        };
+        writeVersionedStorage(DISMISSED_ALERTS_STORAGE_KEY, next);
+        return next;
+      });
+    },
+    [vehicleKey],
+  );
+
+  const visibleAlerts = useMemo(() => {
+    const vehicleDismissed = dismissedAlerts?.[vehicleKey] || {};
+    return alerts.filter(
+      (alert) => !isAlertDismissed(vehicleDismissed[alert.id], alert, now),
+    );
+  }, [alerts, dismissedAlerts, vehicleKey, now]);
+
   const fuelForecast = mlDiagnostics?.forecast || null;
   const fuelTankPct = fuelForecast
     ? Math.max(
@@ -175,22 +252,31 @@ export const DashboardView = memo(function DashboardView() {
         </h1>
       </header>
 
-      {alerts.length > 0 && (
+      {visibleAlerts.length > 0 && (
         <div className={styles.alertGrid}>
-          {alerts.map((alert) => (
+          {visibleAlerts.map((alert) => (
             <div
               key={alert.id}
+              role="alert"
               className={`${styles.alertBox} ${
                 alert.variant === "destructive"
                   ? styles.alertDestructive
                   : styles.alertWarning
               }`}
             >
-              <AlertTriangle className={styles.alertIcon} />
-              <div>
+              <AlertTriangle className={styles.alertIcon} aria-hidden="true" />
+              <div className={styles.alertContent}>
                 <h3 className={styles.alertTitle}>{alert.title}</h3>
                 <p className={styles.alertDesc}>{alert.description}</p>
               </div>
+              <button
+                type="button"
+                className={styles.alertDismissBtn}
+                aria-label={`Dismiss ${alert.title} alert`}
+                onClick={() => dismissAlert(alert)}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
             </div>
           ))}
         </div>
@@ -209,7 +295,7 @@ export const DashboardView = memo(function DashboardView() {
 
         {vehicles.length === 0 ? (
           <div className={`${sharedStyles.retroCard} ${styles.emptyHangar}`}>
-            <Rocket size={40} className={styles.emptyHangarIcon} />
+            <EsteLogo size={56} className={styles.emptyHangarIcon} decorative />
             <h3 className={styles.emptyHangarTitle}>NO VEHICLES ADDED</h3>
             <p className={styles.emptyHangarDesc}>
               Add your first vehicle to start tracking fuel, maintenance, tire

@@ -68,20 +68,23 @@
 }
 
 .brandIcon {
-  padding: 0.75rem 1.25rem 1.25rem 0.75rem;
-  background-color: hsl(var(--primary));
+  padding: 0.35rem;
+  background-color: hsl(var(--muted));
   border: var(--border-lg);
   box-shadow: var(--shadow-md);
   flex-shrink: 0;
 }
 
-.brandRocketIcon {
-  color: hsl(var(--primary-foreground));
+.brandLogoImg {
   transition: transform 0.22s var(--ease-mech);
 }
 
-.sidebarBrand:hover .brandRocketIcon {
-  transform: translate(2px, -3px) rotate(8deg);
+:global(.dark) .brandLogoImg {
+  filter: drop-shadow(0 0 6px hsl(289 100% 62% / 0.55));
+}
+
+.sidebarBrand:hover .brandLogoImg {
+  transform: scale(1.06) rotate(-6deg);
 }
 
 .brandText {
@@ -219,6 +222,22 @@
 .topBarMobileBrand {
   display: flex;
   align-items: center;
+  gap: 0.625rem;
+}
+
+.mobileBrandBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem;
+  background-color: hsl(var(--muted));
+  border: var(--border-sm);
+  box-shadow: var(--shadow-xs);
+  flex-shrink: 0;
+}
+
+:global(.dark) .mobileBrandBadge img {
+  filter: drop-shadow(0 0 4px hsl(289 100% 62% / 0.55));
 }
 
 .mobileBrandTitle {

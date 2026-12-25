@@ -49,6 +49,30 @@
   color: inherit;
 }
 
+.alertContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.alertDismissBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  background: transparent;
+  color: inherit;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.alertDismissBtn:hover,
+.alertDismissBtn:focus-visible {
+  border-color: currentColor;
+}
+
 /* ─── Fleet Section ────────────────────────────────────────────────────────── */
 
 .fleetSection {
